@@ -1,0 +1,88 @@
+@model Order
+@{
+    ViewData["Title"] = "受注詳細";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">受注詳細</h1>
+    <div class="text-nowrap">
+        @if (Model.CanEdit)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.OrderId" class="btn btn-primary">変更</a>
+            <form asp-action="Ship" asp-route-id="@Model.OrderId" method="post" class="d-inline"
+                  data-confirm="この受注を出荷済にします。よろしいですか？">
+                <input type="hidden" name="version" value="@Model.Version" />
+                <button type="submit" class="btn btn-success">出荷済にする</button>
+            </form>
+            <form asp-action="Cancel" asp-route-id="@Model.OrderId" method="post" class="d-inline"
+                  data-confirm="この受注をキャンセルします。よろしいですか？">
+                <input type="hidden" name="version" value="@Model.Version" />
+                <button type="submit" class="btn btn-outline-danger">キャンセル</button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</div>
+
+<dl class="row">
+    <dt class="col-sm-2">@Html.DisplayNameFor(m => m.OrderNo)</dt>
+    <dd class="col-sm-4">@Model.OrderNo</dd>
+    <dt class="col-sm-2">@Html.DisplayNameFor(m => m.Status)</dt>
+    <dd class="col-sm-4"><partial name="_OrderStatusBadge" model="Model.Status" /></dd>
+
+    <dt class="col-sm-2">@Html.DisplayNameFor(m => m.OrderDate)</dt>
+    <dd class="col-sm-4">@Model.OrderDate.ToString("yyyy/MM/dd")</dd>
+    <dt class="col-sm-2">顧客</dt>
+    <dd class="col-sm-4">@Model.CustomerCode @Model.CustomerName</dd>
+
+    <dt class="col-sm-2">@Html.DisplayNameFor(m => m.Remarks)</dt>
+    <dd class="col-sm-10">@(string.IsNullOrEmpty(Model.Remarks) ? "―" : Model.Remarks)</dd>
+
+    <dt class="col-sm-2">@Html.DisplayNameFor(m => m.CreatedAt)</dt>
+    <dd class="col-sm-4">@Model.CreatedAt.ToString("yyyy/MM/dd HH:mm")</dd>
+    <dt class="col-sm-2">@Html.DisplayNameFor(m => m.UpdatedAt)</dt>
+    <dd class="col-sm-4">@Model.UpdatedAt.ToString("yyyy/MM/dd HH:mm")</dd>
+</dl>
+
+<h2 class="h5">明細</h2>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center" style="width: 4rem;">No.</th>
+                <th>商品コード</th>
+                <th>商品名</th>
+                <th class="text-end">単価</th>
+                <th class="text-end">数量</th>
+                <th class="text-end">金額</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var detail in Model.Details)
+            {
+                <tr>
+                    <td class="text-center">@detail.RowNo</td>
+                    <td>@detail.ProductCode</td>
+                    <td>@detail.ProductName</td>
+                    <td class="text-end">@detail.UnitPrice.ToString("#,0")</td>
+                    <td class="text-end">@detail.Quantity.ToString("#,0")</td>
+                    <td class="text-end">@detail.Amount.ToString("#,0")</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="5" class="text-end">@Html.DisplayNameFor(m => m.SubTotal)</td>
+                <td class="text-end">@Model.SubTotal.ToString("#,0")</td>
+            </tr>
+            <tr>
+                <td colspan="5" class="text-end">@Html.DisplayNameFor(m => m.TaxAmount)（10%）</td>
+                <td class="text-end">@Model.TaxAmount.ToString("#,0")</td>
+            </tr>
+            <tr class="fw-bold">
+                <td colspan="5" class="text-end">@Html.DisplayNameFor(m => m.TotalAmount)</td>
+                <td class="text-end">@Model.TotalAmount.ToString("#,0")</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

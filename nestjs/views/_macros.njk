@@ -1,0 +1,66 @@
+{# 画面で共通に使う部品 #}
+
+{# ページャ。検索フォーム（GET）の中に置く。ボタン押下で検索条件ごと page を送信する。引数は common/paging.ts の Page #}
+{% macro pager(page) %}
+<div class="d-flex justify-content-between align-items-center my-2">
+    <div class="text-muted">
+        {% if page.total == 0 %}
+            <span>該当するデータがありません。</span>
+        {% else %}
+            <span>全 {{ page.total }} 件中 {{ page.firstItem }} ～ {{ page.lastItem }} 件を表示</span>
+        {% endif %}
+    </div>
+    {% if page.lastPage > 1 %}
+        <nav aria-label="ページ切り替え">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item{% if not page.hasPrev %} disabled{% endif %}">
+                    <button type="submit" class="page-link" name="page" value="{{ page.number - 1 }}"{% if not page.hasPrev %} disabled{% endif %}>前へ</button>
+                </li>
+                {% for p in page.pageNumbers %}
+                    <li class="page-item{% if p == page.number %} active{% endif %}">
+                        <button type="submit" class="page-link" name="page" value="{{ p }}">{{ p }}</button>
+                    </li>
+                {% endfor %}
+                <li class="page-item{% if not page.hasNext %} disabled{% endif %}">
+                    <button type="submit" class="page-link" name="page" value="{{ page.number + 1 }}"{% if not page.hasNext %} disabled{% endif %}>次へ</button>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{# 受注ステータスのバッジ。引数は Order エンティティ #}
+{% macro statusBadge(order) -%}
+{% if order.status == 0 %}{% set badgeClass = 'text-bg-primary' %}{% elif order.status == 1 %}{% set badgeClass = 'text-bg-success' %}{% else %}{% set badgeClass = 'text-bg-secondary' %}{% endif -%}
+<span class="badge {{ badgeClass }}">{{ order.statusLabel }}</span>
+{%- endmacro %}
+
+{# 業務エラー（コード重複・排他エラーなど）をフォームの先頭に表示する。引数はメッセージの一覧 #}
+{% macro businessErrors(messages) %}
+{% if messages and messages.length > 0 %}
+    <div class="alert alert-danger validation-summary-errors">
+        <ul>
+            {% for message in messages %}
+                <li>{{ message }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+{% endmacro %}
+
+{# 入力欄の class。エラーがある欄は赤枠にする #}
+{% macro inputClass(errors, field) -%}
+{{ 'form-control input-validation-error' if errors[field] else 'form-control' }}
+{%- endmacro %}
+
+{# 入力欄の下に出すエラーメッセージ。jQuery Validation もこの span に表示する #}
+{% macro fieldError(errors, field) -%}
+<span class="text-danger small {{ 'field-validation-error' if errors[field] else 'field-validation-valid' }}" data-valmsg-for="{{ field }}" data-valmsg-replace="true">{{ errors[field] }}</span>
+{%- endmacro %}
+
+{# 入力フォームのクライアント側検証（jQuery Validation） #}
+{% macro validationScripts() %}
+<script src="/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+{% endmacro %}

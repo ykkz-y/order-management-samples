@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SmartSql 設定ファイル（iBATIS の SqlMap.config に相当） -->
+<SmartSqlMapConfig xmlns="http://SmartSql.net/schemas/SmartSqlMapConfig.xsd">
+  <Settings IgnoreParameterCase="true" ParameterPrefix="$" IsCacheEnabled="false" />
+  <Database>
+    <DbProvider Name="MsSqlServer" />
+    <!-- ${ConnectionString} の値は Program.cs で appsettings.json の接続文字列から渡す -->
+    <Write Name="WriteDB" ConnectionString="${ConnectionString}" />
+  </Database>
+  <SmartSqlMaps>
+    <!-- SqlMaps フォルダ配下の XML をすべて読み込む -->
+    <SmartSqlMap Path="SqlMaps" Type="Directory" />
+  </SmartSqlMaps>
+</SmartSqlMapConfig>

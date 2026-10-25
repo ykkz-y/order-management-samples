@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load sales_extras %}
+{% block title %}{% if is_new %}商品登録{% else %}商品編集{% endif %}{% endblock %}
+{% block content %}
+
+<h1 class="h3 mb-3">{% if is_new %}商品登録{% else %}商品編集{% endif %}</h1>
+
+{# data-val-* 属性は jQuery Validation 用。チェック内容は forms.py の ProductForm と合わせる #}
+<form action="{% if is_new %}{% url 'product_create' %}{% else %}{% url 'product_edit' product_id %}{% endif %}" method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger validation-summary-errors">
+            <ul>
+                {% for message in form.non_field_errors %}<li>{{ message }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <input type="hidden" id="version" name="version" value="{{ form.version.value|default_if_none:0 }}" />
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label" for="product_code">商品コード</label>
+            <input class="form-control{% if form.product_code.errors %} input-validation-error{% endif %}" maxlength="10" type="text"
+                   id="product_code" name="product_code" value="{{ form.product_code.value|default_if_none:'' }}"
+                   data-val="true" data-val-required="商品コードを入力してください。"
+                   data-val-regex="商品コードは半角英数字10文字以内で入力してください。" data-val-regex-pattern="^[0-9A-Za-z]{1,10}$" />
+            {% include '_field_error.html' with field=form.product_code %}
+        </div>
+        <div class="col-md-9">
+            <label class="form-label" for="product_name">商品名</label>
+            <input class="form-control{% if form.product_name.errors %} input-validation-error{% endif %}" type="text" maxlength="100"
+                   id="product_name" name="product_name" value="{{ form.product_name.value|default_if_none:'' }}"
+                   data-val="true" data-val-required="商品名を入力してください。"
+                   data-val-length="商品名は100文字以内で入力してください。" data-val-length-max="100" />
+            {% include '_field_error.html' with field=form.product_name %}
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="category">カテゴリ</label>
+            <input class="form-control{% if form.category.errors %} input-validation-error{% endif %}" type="text" maxlength="50"
+                   id="category" name="category" value="{{ form.category.value|default_if_none:'' }}"
+                   data-val="true" data-val-length="カテゴリは50文字以内で入力してください。" data-val-length-max="50" />
+            {% include '_field_error.html' with field=form.category %}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="unit_price">単価</label>
+            <div class="input-group">
+                <input type="number" min="0" step="1" class="form-control text-end{% if form.unit_price.errors %} input-validation-error{% endif %}"
+                       id="unit_price" name="unit_price" value="{{ form.unit_price.value|input_value }}"
+                       data-val="true" data-val-required="単価を入力してください。" data-val-number="単価は数値で入力してください。"
+                       data-val-range="単価は0～99999999の範囲で入力してください。" data-val-range-min="0" data-val-range-max="99999999" />
+                <span class="input-group-text">円</span>
+            </div>
+            {% include '_field_error.html' with field=form.unit_price %}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">{% if is_new %}登録{% else %}更新{% endif %}</button>
+        <a href="{% url 'product_index' %}" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</form>
+
+{% endblock %}
+{% block scripts %}{% include '_validation_scripts.html' %}{% endblock %}

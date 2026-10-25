@@ -1,0 +1,82 @@
+<% content_for :title, "受注一覧" %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">受注一覧</h1>
+    <a href="<%= new_order_path %>" class="btn btn-primary">新規登録</a>
+</div>
+
+<form action="<%= orders_path %>" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label for="order_no" class="form-label">受注番号</label>
+                    <input type="text" id="order_no" name="order_no" value="<%= @cond[:order_no] %>" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-md-5">
+                    <label for="customer_id" class="form-label">顧客</label>
+                    <select id="customer_id" name="customer_id" class="form-select">
+                        <option value="">（すべて）</option>
+                        <% @customers.each do |customer| %>
+                            <option value="<%= customer.id %>"<%= " selected" if customer.id == @cond[:customer_id] %>><%= customer.customer_code %> <%= customer.customer_name %></option>
+                        <% end %>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="status" class="form-label">ステータス</label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="">（すべて）</option>
+                        <% Order.statuses.each do |name, value| %>
+                            <option value="<%= value %>"<%= " selected" if value == @cond[:status] %>><%= Order::STATUS_LABELS[name] %></option>
+                        <% end %>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="order_date_from" class="form-label">受注日（開始）</label>
+                    <input type="date" id="order_date_from" name="order_date_from" value="<%= @cond[:order_date_from] %>" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label for="order_date_to" class="form-label">受注日（終了）</label>
+                    <input type="date" id="order_date_to" name="order_date_to" value="<%= @cond[:order_date_to] %>" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a href="<%= orders_path %>" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%= render "shared/pager", page: @result %>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>受注番号</th>
+                <th>受注日</th>
+                <th>顧客</th>
+                <th>ステータス</th>
+                <th class="text-end">合計金額（税込）</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <% @result.items.each do |order| %>
+                <tr>
+                    <td><a href="<%= order_path(order) %>"><%= order.order_no %></a></td>
+                    <td><%= format_date order.order_date %></td>
+                    <td><%= order.customer.customer_code %> <%= order.customer.customer_name %></td>
+                    <td><%= status_badge order %></td>
+                    <td class="text-end"><%= number order.total_amount %></td>
+                    <td class="text-end text-nowrap">
+                        <% if order.editable? %>
+                            <a href="<%= edit_order_path(order) %>" class="btn btn-outline-primary btn-sm">変更</a>
+                        <% end %>
+                    </td>
+                </tr>
+            <% end %>
+        </tbody>
+    </table>
+</div>

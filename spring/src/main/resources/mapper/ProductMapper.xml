@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 商品マスタ -->
+<mapper namespace="com.example.ordermanagement.mapper.ProductMapper">
+
+    <sql id="searchCondition">
+        WHERE p.is_deleted = 0
+        <if test="productCode != null and productCode != ''">
+            AND UPPER(p.product_code) LIKE UPPER(#{productCode}) || '%'
+        </if>
+        <if test="productName != null and productName != ''">
+            AND UPPER(p.product_name) LIKE '%' || UPPER(#{productName}) || '%'
+        </if>
+        <if test="category != null and category != ''">
+            AND p.category = #{category}
+        </if>
+    </sql>
+
+    <select id="search" resultType="Product">
+        SELECT p.product_id, p.product_code, p.product_name, p.category, p.unit_price,
+               p.version, p.created_at, p.updated_at
+        FROM m_product p
+        <include refid="searchCondition" />
+        ORDER BY p.product_code
+        OFFSET #{offset} ROWS FETCH NEXT #{pageSize} ROWS ONLY
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM m_product p
+        <include refid="searchCondition" />
+    </select>
+
+    <select id="findAll" resultType="Product">
+        SELECT p.product_id, p.product_code, p.product_name, p.category, p.unit_price
+        FROM m_product p
+        WHERE p.is_deleted = 0
+        ORDER BY p.product_code
+    </select>
+
+    <select id="findCategories" resultType="string">
+        SELECT DISTINCT p.category
+        FROM m_product p
+        WHERE p.is_deleted = 0 AND p.category IS NOT NULL
+        ORDER BY p.category
+    </select>
+
+    <select id="findById" resultType="Product">
+        SELECT p.product_id, p.product_code, p.product_name, p.category, p.unit_price,
+               p.version, p.created_at, p.updated_at
+        FROM m_product p
+        WHERE p.product_id = #{productId} AND p.is_deleted = 0
+    </select>
+
+    <select id="countByCode" resultType="int">
+        SELECT COUNT(*) FROM m_product
+        WHERE UPPER(product_code) = UPPER(#{productCode}) AND product_id &lt;&gt; #{excludeProductId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="productId" keyColumn="PRODUCT_ID">
+        INSERT INTO m_product (product_code, product_name, category, unit_price)
+        VALUES (#{productCode}, #{productName}, #{category}, #{unitPrice})
+    </insert>
+
+    <update id="update">
+        UPDATE m_product
+        SET product_code = #{productCode},
+            product_name = #{productName},
+            category     = #{category},
+            unit_price   = #{unitPrice},
+            version      = version + 1,
+            updated_at   = SYSDATE
+        WHERE product_id = #{productId} AND version = #{version} AND is_deleted = 0
+    </update>
+
+    <update id="delete">
+        UPDATE m_product
+        SET is_deleted = 1, version = version + 1, updated_at = SYSDATE
+        WHERE product_id = #{productId} AND version = #{version} AND is_deleted = 0
+    </update>
+
+</mapper>

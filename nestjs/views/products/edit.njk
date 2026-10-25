@@ -1,0 +1,58 @@
+{% extends "layout.njk" %}
+{% import "_macros.njk" as m %}
+{% set title = '商品登録' if isNew else '商品編集' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+
+<h1 class="h3 mb-3">{{ title }}</h1>
+
+{# data-val-* 属性は jQuery Validation 用。チェック内容は product.form.ts の ProductForm と合わせる #}
+<form action="{{ '/Products/Create' if isNew else '/Products/Edit/' + id }}" method="post">
+    {{ m.businessErrors(businessErrors) }}
+    <input type="hidden" id="version" name="version" value="{{ form.version }}" />
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label" for="productCode">商品コード</label>
+            <input class="{{ m.inputClass(errors, 'productCode') }}" maxlength="10" type="text"
+                   id="productCode" name="productCode" value="{{ form.productCode }}"
+                   data-val="true" data-val-required="商品コードを入力してください。"
+                   data-val-regex="商品コードは半角英数字10文字以内で入力してください。" data-val-regex-pattern="^[0-9A-Za-z]{1,10}$" />
+            {{ m.fieldError(errors, 'productCode') }}
+        </div>
+        <div class="col-md-9">
+            <label class="form-label" for="productName">商品名</label>
+            <input class="{{ m.inputClass(errors, 'productName') }}" type="text" maxlength="100"
+                   id="productName" name="productName" value="{{ form.productName }}"
+                   data-val="true" data-val-required="商品名を入力してください。"
+                   data-val-length="商品名は100文字以内で入力してください。" data-val-length-max="100" />
+            {{ m.fieldError(errors, 'productName') }}
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="category">カテゴリ</label>
+            <input class="{{ m.inputClass(errors, 'category') }}" type="text" maxlength="50"
+                   id="category" name="category" value="{{ form.category }}"
+                   data-val="true" data-val-length="カテゴリは50文字以内で入力してください。" data-val-length-max="50" />
+            {{ m.fieldError(errors, 'category') }}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="unitPrice">単価</label>
+            <div class="input-group">
+                <input type="number" min="0" step="1" class="{{ m.inputClass(errors, 'unitPrice') }} text-end"
+                       id="unitPrice" name="unitPrice" value="{{ form.unitPrice }}"
+                       data-val="true" data-val-required="単価を入力してください。" data-val-number="単価は数値で入力してください。"
+                       data-val-range="単価は0～99999999の範囲で入力してください。" data-val-range-min="0" data-val-range-max="99999999" />
+                <span class="input-group-text">円</span>
+            </div>
+            {{ m.fieldError(errors, 'unitPrice') }}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">{{ '登録' if isNew else '更新' }}</button>
+        <a href="/Products" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</form>
+
+{% endblock %}
+{% block scripts %}{{ m.validationScripts() }}{% endblock %}

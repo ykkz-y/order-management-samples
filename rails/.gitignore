@@ -1,0 +1,9 @@
+/.bundle
+/log/*
+!/log/.keep
+/tmp/*
+!/tmp/.keep
+/vendor/bundle
+
+# 認証情報の復号キー
+/config/master.key

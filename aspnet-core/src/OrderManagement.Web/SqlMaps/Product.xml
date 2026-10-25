@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- 商品マスタ -->
+<SmartSqlMap Scope="Product" xmlns="http://SmartSql.net/schemas/SmartSqlMap.xsd">
+  <Statements>
+
+    <Statement Id="SearchCondition">
+      WHERE p.IsDeleted = 0
+      <IsNotEmpty Property="ProductCode">
+        AND p.ProductCode LIKE @ProductCode + '%'
+      </IsNotEmpty>
+      <IsNotEmpty Property="ProductName">
+        AND p.ProductName LIKE '%' + @ProductName + '%'
+      </IsNotEmpty>
+      <IsNotEmpty Property="Category">
+        AND p.Category = @Category
+      </IsNotEmpty>
+    </Statement>
+
+    <Statement Id="Search">
+      SELECT p.ProductId, p.ProductCode, p.ProductName, p.Category, p.UnitPrice,
+             p.Version, p.CreatedAt, p.UpdatedAt
+      FROM M_Product p
+      <Include RefId="SearchCondition" />
+      ORDER BY p.ProductCode
+      OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY
+    </Statement>
+
+    <Statement Id="Count">
+      SELECT COUNT(*) FROM M_Product p
+      <Include RefId="SearchCondition" />
+    </Statement>
+
+    <Statement Id="GetAll">
+      SELECT p.ProductId, p.ProductCode, p.ProductName, p.Category, p.UnitPrice
+      FROM M_Product p
+      WHERE p.IsDeleted = 0
+      ORDER BY p.ProductCode
+    </Statement>
+
+    <Statement Id="GetCategories">
+      SELECT DISTINCT p.Category
+      FROM M_Product p
+      WHERE p.IsDeleted = 0 AND p.Category IS NOT NULL
+      ORDER BY p.Category
+    </Statement>
+
+    <Statement Id="GetById">
+      SELECT p.ProductId, p.ProductCode, p.ProductName, p.Category, p.UnitPrice,
+             p.Version, p.CreatedAt, p.UpdatedAt
+      FROM M_Product p
+      WHERE p.ProductId = @ProductId AND p.IsDeleted = 0
+    </Statement>
+
+    <Statement Id="CountByCode">
+      SELECT COUNT(*) FROM M_Product
+      WHERE ProductCode = @ProductCode AND ProductId &lt;&gt; @ProductId
+    </Statement>
+
+    <Statement Id="Insert">
+      INSERT INTO M_Product (ProductCode, ProductName, Category, UnitPrice)
+      VALUES (@ProductCode, @ProductName, @Category, @UnitPrice);
+      SELECT CAST(SCOPE_IDENTITY() AS INT);
+    </Statement>
+
+    <Statement Id="Update">
+      UPDATE M_Product
+      SET ProductCode = @ProductCode,
+          ProductName = @ProductName,
+          Category    = @Category,
+          UnitPrice   = @UnitPrice,
+          Version     = Version + 1,
+          UpdatedAt   = SYSDATETIME()
+      WHERE ProductId = @ProductId AND Version = @Version AND IsDeleted = 0
+    </Statement>
+
+    <Statement Id="Delete">
+      UPDATE M_Product
+      SET IsDeleted = 1, Version = Version + 1, UpdatedAt = SYSDATETIME()
+      WHERE ProductId = @ProductId AND Version = @Version AND IsDeleted = 0
+    </Statement>
+
+  </Statements>
+</SmartSqlMap>

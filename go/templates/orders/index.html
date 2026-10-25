@@ -1,0 +1,86 @@
+{{define "title"}}受注一覧{{end}}
+{{define "content"}}
+{{$cond := .Cond}}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">受注一覧</h1>
+    <a href="/Orders/Create" class="btn btn-primary">新規登録</a>
+</div>
+
+<form action="/Orders" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label for="order_no" class="form-label">受注番号</label>
+                    <input type="text" id="order_no" name="order_no" value="{{$cond.OrderNo}}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-md-5">
+                    <label for="customer_id" class="form-label">顧客</label>
+                    <select id="customer_id" name="customer_id" class="form-select">
+                        <option value="">（すべて）</option>
+                        {{range .Customers}}
+                            <option value="{{.CustomerID}}"{{if eq .CustomerID $cond.CustomerID}} selected{{end}}>{{.CustomerCode}} {{.CustomerName}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="status" class="form-label">ステータス</label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="">（すべて）</option>
+                        {{range .Statuses}}
+                            <option value="{{printf "%d" .}}"{{if $cond.StatusIs .}} selected{{end}}>{{.Label}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="order_date_from" class="form-label">受注日（開始）</label>
+                    <input type="date" id="order_date_from" name="order_date_from" value="{{$cond.OrderDateFrom}}" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label for="order_date_to" class="form-label">受注日（終了）</label>
+                    <input type="date" id="order_date_to" name="order_date_to" value="{{$cond.OrderDateTo}}" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a href="/Orders" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{template "pager" .Result}}
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>受注番号</th>
+                <th>受注日</th>
+                <th>顧客</th>
+                <th>ステータス</th>
+                <th class="text-end">合計金額（税込）</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{range .Result.Items}}
+                <tr>
+                    <td><a href="/Orders/Details/{{.OrderID}}">{{.OrderNo}}</a></td>
+                    <td>{{date .OrderDate}}</td>
+                    <td>{{.CustomerCode}} {{.CustomerName}}</td>
+                    <td>{{template "status-badge" .Status}}</td>
+                    <td class="text-end">{{number .TotalAmount}}</td>
+                    <td class="text-end text-nowrap">
+                        {{if .CanEdit}}
+                            <a href="/Orders/Edit/{{.OrderID}}" class="btn btn-outline-primary btn-sm">変更</a>
+                        {{end}}
+                    </td>
+                </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+
+{{end}}

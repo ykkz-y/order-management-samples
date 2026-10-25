@@ -1,0 +1,10 @@
+<%# 業務エラー（排他エラーなど）をフォームの先頭に表示する。messages はメッセージの一覧 %>
+<% if messages.any? %>
+    <div class="alert alert-danger validation-summary-errors">
+        <ul>
+            <% messages.each do |message| %>
+                <li><%= message %></li>
+            <% end %>
+        </ul>
+    </div>
+<% end %>

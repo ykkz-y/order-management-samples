@@ -1,0 +1,76 @@
+{{define "title"}}商品マスタ{{end}}
+{{define "content"}}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">商品マスタ</h1>
+    <a href="/Products/Create" class="btn btn-primary">新規登録</a>
+</div>
+
+<form action="/Products" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-2">
+                    <label for="product_code" class="form-label">商品コード</label>
+                    <input type="text" id="product_code" name="product_code" value="{{.Cond.ProductCode}}" class="form-control" placeholder="前方一致" />
+                </div>
+                <div class="col-sm-4">
+                    <label for="product_name" class="form-label">商品名</label>
+                    <input type="text" id="product_name" name="product_name" value="{{.Cond.ProductName}}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-sm-3">
+                    <label for="category" class="form-label">カテゴリ</label>
+                    <select id="category" name="category" class="form-select">
+                        <option value="">（すべて）</option>
+                        {{$selected := .Cond.Category}}
+                        {{range .Categories}}
+                            <option value="{{.}}"{{if eq . $selected}} selected{{end}}>{{.}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a href="/Products" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{template "pager" .Result}}
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>商品コード</th>
+                <th>商品名</th>
+                <th>カテゴリ</th>
+                <th class="text-end">単価</th>
+                <th>更新日時</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{range .Result.Items}}
+                <tr>
+                    <td>{{.ProductCode}}</td>
+                    <td>{{.ProductName}}</td>
+                    <td>{{.Category}}</td>
+                    <td class="text-end">{{number .UnitPrice}}</td>
+                    <td>{{datetime .UpdatedAt}}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Products/Edit/{{.ProductID}}" class="btn btn-outline-primary btn-sm">編集</a>
+                        <form action="/Products/Delete/{{.ProductID}}" method="post" class="d-inline"
+                              data-confirm="商品「{{.ProductName}}」を削除します。よろしいですか？">
+                            <input type="hidden" name="version" value="{{.Version}}" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+                        </form>
+                    </td>
+                </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+
+{{end}}

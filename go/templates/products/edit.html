@@ -1,0 +1,56 @@
+{{define "title"}}{{if .IsNew}}商品登録{{else}}商品編集{{end}}{{end}}
+{{define "content"}}
+{{$e := .Errors}}
+
+<h1 class="h3 mb-3">{{template "title" .}}</h1>
+
+{{/* data-val-* 属性は jQuery Validation 用。チェック内容は forms.go の ProductForm.Validate と合わせる */}}
+<form action="{{if .IsNew}}/Products/Create{{else}}/Products/Edit/{{.Form.ProductID}}{{end}}" method="post">
+    {{template "business-errors" .BusinessErrors}}
+    <input type="hidden" id="version" name="version" value="{{.Form.Version}}" />
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label" for="product_code">商品コード</label>
+            <input class="{{$e.InputClass "product_code"}}" maxlength="10" type="text"
+                   id="product_code" name="product_code" value="{{.Form.ProductCode}}"
+                   data-val="true" data-val-required="商品コードを入力してください。"
+                   data-val-regex="商品コードは半角英数字10文字以内で入力してください。" data-val-regex-pattern="^[0-9A-Za-z]{1,10}$" />
+            {{fieldError $e "product_code"}}
+        </div>
+        <div class="col-md-9">
+            <label class="form-label" for="product_name">商品名</label>
+            <input class="{{$e.InputClass "product_name"}}" type="text" maxlength="100"
+                   id="product_name" name="product_name" value="{{.Form.ProductName}}"
+                   data-val="true" data-val-required="商品名を入力してください。"
+                   data-val-length="商品名は100文字以内で入力してください。" data-val-length-max="100" />
+            {{fieldError $e "product_name"}}
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="category">カテゴリ</label>
+            <input class="{{$e.InputClass "category"}}" type="text" maxlength="50"
+                   id="category" name="category" value="{{.Form.Category}}"
+                   data-val="true" data-val-length="カテゴリは50文字以内で入力してください。" data-val-length-max="50" />
+            {{fieldError $e "category"}}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="unit_price">単価</label>
+            <div class="input-group">
+                <input type="number" min="0" step="1" class="{{$e.InputClass "unit_price"}} text-end"
+                       id="unit_price" name="unit_price" value="{{.Form.UnitPrice}}"
+                       data-val="true" data-val-required="単価を入力してください。" data-val-number="単価は数値で入力してください。"
+                       data-val-range="単価は0～99999999の範囲で入力してください。" data-val-range-min="0" data-val-range-max="99999999" />
+                <span class="input-group-text">円</span>
+            </div>
+            {{fieldError $e "unit_price"}}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">{{if .IsNew}}登録{{else}}更新{{end}}</button>
+        <a href="/Products" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</form>
+
+{{end}}
+{{define "scripts"}}{{template "validation-scripts"}}{{end}}

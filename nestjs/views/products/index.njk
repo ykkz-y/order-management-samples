@@ -1,0 +1,77 @@
+{% extends "layout.njk" %}
+{% import "_macros.njk" as m %}
+{% block title %}商品マスタ{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">商品マスタ</h1>
+    <a href="/Products/Create" class="btn btn-primary">新規登録</a>
+</div>
+
+<form action="/Products" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-2">
+                    <label for="productCode" class="form-label">商品コード</label>
+                    <input type="text" id="productCode" name="productCode" value="{{ cond.productCode }}" class="form-control" placeholder="前方一致" />
+                </div>
+                <div class="col-sm-4">
+                    <label for="productName" class="form-label">商品名</label>
+                    <input type="text" id="productName" name="productName" value="{{ cond.productName }}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-sm-3">
+                    <label for="category" class="form-label">カテゴリ</label>
+                    <select id="category" name="category" class="form-select">
+                        <option value="">（すべて）</option>
+                        {% for category in categories %}
+                            <option value="{{ category }}"{% if category == cond.category %} selected{% endif %}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a href="/Products" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ m.pager(result) }}
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>商品コード</th>
+                <th>商品名</th>
+                <th>カテゴリ</th>
+                <th class="text-end">単価</th>
+                <th>更新日時</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in result.items %}
+                <tr>
+                    <td>{{ product.productCode }}</td>
+                    <td>{{ product.productName }}</td>
+                    <td>{{ product.category }}</td>
+                    <td class="text-end">{{ product.unitPrice | number }}</td>
+                    <td>{{ product.updatedAt | datetime }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Products/Edit/{{ product.productId }}" class="btn btn-outline-primary btn-sm">編集</a>
+                        <form action="/Products/Delete/{{ product.productId }}" method="post" class="d-inline"
+                              data-confirm="商品「{{ product.productName }}」を削除します。よろしいですか？">
+                            <input type="hidden" name="version" value="{{ product.version }}" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

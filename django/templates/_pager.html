@@ -1,0 +1,27 @@
+{# ページャ。検索フォーム（GET）の中に置く。ボタン押下で検索条件ごと page を送信する #}
+<div class="d-flex justify-content-between align-items-center my-2">
+    <div class="text-muted">
+        {% if page_obj.paginator.count == 0 %}
+            <span>該当するデータがありません。</span>
+        {% else %}
+            <span>全 {{ page_obj.paginator.count }} 件中 {{ page_obj.start_index }} ～ {{ page_obj.end_index }} 件を表示</span>
+        {% endif %}
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+        <nav aria-label="ページ切り替え">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
+                    <button type="submit" class="page-link" name="page" value="{{ page_obj.number|add:-1 }}"{% if not page_obj.has_previous %} disabled="disabled"{% endif %}>前へ</button>
+                </li>
+                {% for p in page_obj.paginator.page_range %}
+                    <li class="page-item{% if p == page_obj.number %} active{% endif %}">
+                        <button type="submit" class="page-link" name="page" value="{{ p }}">{{ p }}</button>
+                    </li>
+                {% endfor %}
+                <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
+                    <button type="submit" class="page-link" name="page" value="{{ page_obj.number|add:1 }}"{% if not page_obj.has_next %} disabled="disabled"{% endif %}>次へ</button>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
+</div>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout('顧客マスタ', ~{::content}, ~{})}">
+<body>
+<th:block th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">顧客マスタ</h1>
+    <a th:href="@{/Customers/Create}" class="btn btn-primary">新規登録</a>
+</div>
+
+<form th:action="@{/Customers}" method="get" th:object="${condition}">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-3">
+                    <label for="customerCode" class="form-label">顧客コード</label>
+                    <input type="text" th:field="*{customerCode}" class="form-control" placeholder="前方一致" />
+                </div>
+                <div class="col-sm-5">
+                    <label for="customerName" class="form-label">顧客名・カナ</label>
+                    <input type="text" th:field="*{customerName}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-sm-4">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a th:href="@{/Customers}" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments :: pager(${result})}"></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>顧客コード</th>
+                <th>顧客名</th>
+                <th>住所</th>
+                <th>電話番号</th>
+                <th>更新日時</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="customer : ${result.items}">
+                <td th:text="${customer.customerCode}"></td>
+                <td>
+                    <div th:text="${customer.customerName}"></div>
+                    <div class="text-muted small" th:text="${customer.customerKana}"></div>
+                </td>
+                <td th:text="${customer.address}"></td>
+                <td th:text="${customer.tel}"></td>
+                <td th:text="${#temporals.format(customer.updatedAt, 'yyyy/MM/dd HH:mm')}"></td>
+                <td class="text-end text-nowrap">
+                    <a th:href="@{/Customers/Edit/{id}(id=${customer.customerId})}" class="btn btn-outline-primary btn-sm">編集</a>
+                    <form th:action="@{/Customers/Delete/{id}(id=${customer.customerId})}" method="post" class="d-inline"
+                          th:data-confirm="|顧客「${customer.customerName}」を削除します。よろしいですか？|">
+                        <input type="hidden" name="version" th:value="${customer.version}" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</th:block>
+</body>
+</html>

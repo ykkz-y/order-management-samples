@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 顧客マスタ -->
+<mapper namespace="com.example.ordermanagement.mapper.CustomerMapper">
+
+    <!-- 検索条件（search / count で共用）。大文字小文字は区別しない -->
+    <sql id="searchCondition">
+        WHERE c.is_deleted = 0
+        <if test="customerCode != null and customerCode != ''">
+            AND UPPER(c.customer_code) LIKE UPPER(#{customerCode}) || '%'
+        </if>
+        <if test="customerName != null and customerName != ''">
+            AND (UPPER(c.customer_name) LIKE '%' || UPPER(#{customerName}) || '%'
+                 OR UPPER(c.customer_kana) LIKE '%' || UPPER(#{customerName}) || '%')
+        </if>
+    </sql>
+
+    <select id="search" resultType="Customer">
+        SELECT c.customer_id, c.customer_code, c.customer_name, c.customer_kana, c.postal_code,
+               c.address, c.tel, c.email, c.version, c.created_at, c.updated_at
+        FROM m_customer c
+        <include refid="searchCondition" />
+        ORDER BY c.customer_code
+        OFFSET #{offset} ROWS FETCH NEXT #{pageSize} ROWS ONLY
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM m_customer c
+        <include refid="searchCondition" />
+    </select>
+
+    <select id="findAll" resultType="Customer">
+        SELECT c.customer_id, c.customer_code, c.customer_name
+        FROM m_customer c
+        WHERE c.is_deleted = 0
+        ORDER BY c.customer_code
+    </select>
+
+    <select id="findById" resultType="Customer">
+        SELECT c.customer_id, c.customer_code, c.customer_name, c.customer_kana, c.postal_code,
+               c.address, c.tel, c.email, c.version, c.created_at, c.updated_at
+        FROM m_customer c
+        WHERE c.customer_id = #{customerId} AND c.is_deleted = 0
+    </select>
+
+    <!-- コード重複チェック（自分自身は除外） -->
+    <select id="countByCode" resultType="int">
+        SELECT COUNT(*) FROM m_customer
+        WHERE UPPER(customer_code) = UPPER(#{customerCode}) AND customer_id &lt;&gt; #{excludeCustomerId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="customerId" keyColumn="CUSTOMER_ID">
+        INSERT INTO m_customer (customer_code, customer_name, customer_kana, postal_code, address, tel, email)
+        VALUES (#{customerCode}, #{customerName}, #{customerKana}, #{postalCode}, #{address}, #{tel}, #{email})
+    </insert>
+
+    <!-- version による楽観的排他制御。更新件数 0 なら他ユーザーが先に更新している -->
+    <update id="update">
+        UPDATE m_customer
+        SET customer_code = #{customerCode},
+            customer_name = #{customerName},
+            customer_kana = #{customerKana},
+            postal_code   = #{postalCode},
+            address       = #{address},
+            tel           = #{tel},
+            email         = #{email},
+            version       = version + 1,
+            updated_at    = SYSDATE
+        WHERE customer_id = #{customerId} AND version = #{version} AND is_deleted = 0
+    </update>
+
+    <!-- 論理削除 -->
+    <update id="delete">
+        UPDATE m_customer
+        SET is_deleted = 1, version = version + 1, updated_at = SYSDATE
+        WHERE customer_id = #{customerId} AND version = #{version} AND is_deleted = 0
+    </update>
+
+</mapper>

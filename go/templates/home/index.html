@@ -1,0 +1,72 @@
+{{define "title"}}トップ{{end}}
+{{define "content"}}
+
+<h1 class="h3 mb-3">トップ</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">当月の受注件数</div>
+                <div class="fs-3">{{number .Summary.MonthlyOrderCount}} <span class="fs-6">件</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">当月の受注金額（税込）</div>
+                <div class="fs-3">{{number .Summary.MonthlyTotalAmount}} <span class="fs-6">円</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">未出荷の受注</div>
+                <div class="fs-3">{{number .Summary.UnshippedCount}} <span class="fs-6">件</span></div>
+                <a href="/Orders?status={{printf "%d" .StatusReceived}}" class="small">一覧を見る</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">マスタ登録数</div>
+                <div>顧客 <span class="fs-5">{{number .Summary.CustomerCount}}</span> 件</div>
+                <div>商品 <span class="fs-5">{{number .Summary.ProductCount}}</span> 件</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">最近の受注</h2>
+    <a href="/Orders/Create" class="btn btn-primary btn-sm">受注を登録する</a>
+</div>
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>受注番号</th>
+                <th>受注日</th>
+                <th>顧客名</th>
+                <th>ステータス</th>
+                <th class="text-end">合計金額</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{range .RecentOrders}}
+                <tr>
+                    <td><a href="/Orders/Details/{{.OrderID}}">{{.OrderNo}}</a></td>
+                    <td>{{date .OrderDate}}</td>
+                    <td>{{.CustomerName}}</td>
+                    <td>{{template "status-badge" .Status}}</td>
+                    <td class="text-end">{{number .TotalAmount}}</td>
+                </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+
+{{end}}

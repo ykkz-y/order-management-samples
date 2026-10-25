@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load sales_extras %}
+{% block title %}受注一覧{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">受注一覧</h1>
+    <a href="{% url 'order_create' %}" class="btn btn-primary">新規登録</a>
+</div>
+
+<form action="{% url 'order_index' %}" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label for="order_no" class="form-label">受注番号</label>
+                    <input type="text" id="order_no" name="order_no" value="{{ cond.order_no|default_if_none:'' }}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-md-5">
+                    <label for="customer_id" class="form-label">顧客</label>
+                    <select id="customer_id" name="customer_id" class="form-select">
+                        <option value="">（すべて）</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.customer_id }}"{% if customer.customer_id == cond.customer_id %} selected="selected"{% endif %}>{{ customer.customer_code }} {{ customer.customer_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="status" class="form-label">ステータス</label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="">（すべて）</option>
+                        {% for value, label in statuses %}
+                            <option value="{{ value }}"{% if value == cond.status %} selected="selected"{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="order_date_from" class="form-label">受注日（開始）</label>
+                    <input type="date" id="order_date_from" name="order_date_from" value="{{ cond.order_date_from|input_value }}" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label for="order_date_to" class="form-label">受注日（終了）</label>
+                    <input type="date" id="order_date_to" name="order_date_to" value="{{ cond.order_date_to|input_value }}" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a href="{% url 'order_index' %}" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include '_pager.html' %}
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>受注番号</th>
+                <th>受注日</th>
+                <th>顧客</th>
+                <th>ステータス</th>
+                <th class="text-end">合計金額（税込）</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in page_obj %}
+                <tr>
+                    <td><a href="{% url 'order_details' order.order_id %}">{{ order.order_no }}</a></td>
+                    <td>{{ order.order_date|date:'Y/m/d' }}</td>
+                    <td>{{ order.customer.customer_code }} {{ order.customer.customer_name }}</td>
+                    <td>{% include '_status_badge.html' %}</td>
+                    <td class="text-end">{{ order.total_amount|comma }}</td>
+                    <td class="text-end text-nowrap">
+                        {% if order.can_edit %}
+                            <a href="{% url 'order_edit' order.order_id %}" class="btn btn-outline-primary btn-sm">変更</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

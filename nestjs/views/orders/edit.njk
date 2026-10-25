@@ -1,0 +1,117 @@
+{% extends "layout.njk" %}
+{% import "_macros.njk" as m %}
+{% set title = '受注登録' if isNew else '受注変更' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+
+<h1 class="h3 mb-3">{{ title }}</h1>
+
+<form action="{{ '/Orders/Create' if isNew else '/Orders/Edit/' + order.orderId }}" method="post" id="orderForm">
+    {{ m.businessErrors(messages) }}
+    <input type="hidden" id="version" name="version" value="{{ form.version }}" />
+
+    <div class="row g-3 mb-4">
+        {% if not isNew %}
+            <div class="col-md-3">
+                <label class="form-label">受注番号</label>
+                <input class="form-control" value="{{ order.orderNo }}" readonly />
+            </div>
+        {% endif %}
+        <div class="col-md-3">
+            <label for="orderDate" class="form-label">受注日</label>
+            <input type="date" id="orderDate" name="orderDate" value="{{ form.orderDate }}" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label for="customerId" class="form-label">顧客</label>
+            <select id="customerId" name="customerId" class="form-select">
+                <option value="">（選択してください）</option>
+                {% for customer in customers %}
+                    <option value="{{ customer.customerId }}"{% if customer.customerId == form.customerId %} selected{% endif %}>{{ customer.customerCode }} {{ customer.customerName }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12">
+            <label for="remarks" class="form-label">備考</label>
+            <textarea id="remarks" name="remarks" class="form-control" rows="2" maxlength="500">{{ form.remarks }}</textarea>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">明細</h2>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="addRow">行を追加</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle" id="detailTable">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width: 4rem;">No.</th>
+                    <th>商品</th>
+                    <th style="width: 10rem;">単価</th>
+                    <th style="width: 8rem;">数量</th>
+                    <th class="text-end" style="width: 10rem;">金額</th>
+                    <th style="width: 5rem;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {# name の添字（details[n]）は order-edit.js が行の追加・削除のたびに振り直す #}
+                {% for row in form.details %}
+                    {% set i = loop.index0 %}
+                    <tr class="detail-row">
+                        <td class="text-center row-no"></td>
+                        <td>
+                            <select name="details[{{ i }}][productId]" class="form-select form-select-sm product-select" aria-label="商品">
+                                <option value="">（選択してください）</option>
+                                {% for product in products %}
+                                    <option value="{{ product.productId }}" data-price="{{ product.unitPrice }}"{% if product.productId == row.productId %} selected{% endif %}>{{ product.productCode }} {{ product.productName }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td>
+                            <input name="details[{{ i }}][unitPrice]" type="number" min="0" step="1"
+                                   value="{{ row.unitPrice }}"
+                                   class="form-control form-control-sm text-end unit-price" aria-label="単価" />
+                        </td>
+                        <td>
+                            <input name="details[{{ i }}][quantity]" type="number" min="1" max="9999" step="1"
+                                   value="{{ row.quantity }}"
+                                   class="form-control form-control-sm text-end quantity" aria-label="数量" />
+                        </td>
+                        <td class="text-end amount"></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-outline-danger btn-sm remove-row">削除</button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" class="text-end">小計</td>
+                    <td class="text-end" id="subTotal"></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-end">消費税（10%）</td>
+                    <td class="text-end" id="taxAmount"></td>
+                    <td></td>
+                </tr>
+                <tr class="fw-bold">
+                    <td colspan="4" class="text-end">合計金額</td>
+                    <td class="text-end" id="totalAmount"></td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">{{ '登録' if isNew else '更新' }}</button>
+        {% if isNew %}
+            <a href="/Orders" class="btn btn-outline-secondary">一覧へ戻る</a>
+        {% else %}
+            <a href="/Orders/Details/{{ order.orderId }}" class="btn btn-outline-secondary">詳細へ戻る</a>
+        {% endif %}
+    </div>
+</form>
+
+{% endblock %}
+{% block scripts %}<script src="/js/order-edit.js"></script>{% endblock %}

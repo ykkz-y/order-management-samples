@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout('受注詳細', ~{::content}, ~{})}">
+<body>
+<th:block th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">受注詳細</h1>
+    <div class="text-nowrap">
+        <th:block th:if="${order.canEdit}">
+            <a th:href="@{/Orders/Edit/{id}(id=${order.orderId})}" class="btn btn-primary">変更</a>
+            <form th:action="@{/Orders/Ship/{id}(id=${order.orderId})}" method="post" class="d-inline"
+                  data-confirm="この受注を出荷済にします。よろしいですか？">
+                <input type="hidden" name="version" th:value="${order.version}" />
+                <button type="submit" class="btn btn-success">出荷済にする</button>
+            </form>
+            <form th:action="@{/Orders/Cancel/{id}(id=${order.orderId})}" method="post" class="d-inline"
+                  data-confirm="この受注をキャンセルします。よろしいですか？">
+                <input type="hidden" name="version" th:value="${order.version}" />
+                <button type="submit" class="btn btn-outline-danger">キャンセル</button>
+            </form>
+        </th:block>
+        <a th:href="@{/Orders}" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</div>
+
+<dl class="row">
+    <dt class="col-sm-2">受注番号</dt>
+    <dd class="col-sm-4" th:text="${order.orderNo}"></dd>
+    <dt class="col-sm-2">ステータス</dt>
+    <dd class="col-sm-4"><span th:replace="~{fragments :: statusBadge(${order})}"></span></dd>
+
+    <dt class="col-sm-2">受注日</dt>
+    <dd class="col-sm-4" th:text="${#temporals.format(order.orderDate, 'yyyy/MM/dd')}"></dd>
+    <dt class="col-sm-2">顧客</dt>
+    <dd class="col-sm-4" th:text="|${order.customerCode} ${order.customerName}|"></dd>
+
+    <dt class="col-sm-2">備考</dt>
+    <dd class="col-sm-10" th:text="${#strings.isEmpty(order.remarks)} ? '―' : ${order.remarks}"></dd>
+
+    <dt class="col-sm-2">登録日時</dt>
+    <dd class="col-sm-4" th:text="${#temporals.format(order.createdAt, 'yyyy/MM/dd HH:mm')}"></dd>
+    <dt class="col-sm-2">更新日時</dt>
+    <dd class="col-sm-4" th:text="${#temporals.format(order.updatedAt, 'yyyy/MM/dd HH:mm')}"></dd>
+</dl>
+
+<h2 class="h5">明細</h2>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center" style="width: 4rem;">No.</th>
+                <th>商品コード</th>
+                <th>商品名</th>
+                <th class="text-end">単価</th>
+                <th class="text-end">数量</th>
+                <th class="text-end">金額</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="detail : ${order.details}">
+                <td class="text-center" th:text="${detail.rowNo}"></td>
+                <td th:text="${detail.productCode}"></td>
+                <td th:text="${detail.productName}"></td>
+                <td class="text-end" th:text="${#numbers.formatInteger(detail.unitPrice, 1, 'COMMA')}"></td>
+                <td class="text-end" th:text="${#numbers.formatInteger(detail.quantity, 1, 'COMMA')}"></td>
+                <td class="text-end" th:text="${#numbers.formatInteger(detail.amount, 1, 'COMMA')}"></td>
+            </tr>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="5" class="text-end">小計</td>
+                <td class="text-end" th:text="${#numbers.formatInteger(order.subTotal, 1, 'COMMA')}"></td>
+            </tr>
+            <tr>
+                <td colspan="5" class="text-end">消費税（10%）</td>
+                <td class="text-end" th:text="${#numbers.formatInteger(order.taxAmount, 1, 'COMMA')}"></td>
+            </tr>
+            <tr class="fw-bold">
+                <td colspan="5" class="text-end">合計金額</td>
+                <td class="text-end" th:text="${#numbers.formatInteger(order.totalAmount, 1, 'COMMA')}"></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+</th:block>
+</body>
+</html>

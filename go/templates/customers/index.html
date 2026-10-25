@@ -1,0 +1,69 @@
+{{define "title"}}顧客マスタ{{end}}
+{{define "content"}}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">顧客マスタ</h1>
+    <a href="/Customers/Create" class="btn btn-primary">新規登録</a>
+</div>
+
+<form action="/Customers" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-3">
+                    <label for="customer_code" class="form-label">顧客コード</label>
+                    <input type="text" id="customer_code" name="customer_code" value="{{.Cond.CustomerCode}}" class="form-control" placeholder="前方一致" />
+                </div>
+                <div class="col-sm-5">
+                    <label for="customer_name" class="form-label">顧客名・カナ</label>
+                    <input type="text" id="customer_name" name="customer_name" value="{{.Cond.CustomerName}}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-sm-4">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a href="/Customers" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{template "pager" .Result}}
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>顧客コード</th>
+                <th>顧客名</th>
+                <th>住所</th>
+                <th>電話番号</th>
+                <th>更新日時</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{range .Result.Items}}
+                <tr>
+                    <td>{{.CustomerCode}}</td>
+                    <td>
+                        <div>{{.CustomerName}}</div>
+                        <div class="text-muted small">{{.CustomerKana}}</div>
+                    </td>
+                    <td>{{.Address}}</td>
+                    <td>{{.Tel}}</td>
+                    <td>{{datetime .UpdatedAt}}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="/Customers/Edit/{{.CustomerID}}" class="btn btn-outline-primary btn-sm">編集</a>
+                        <form action="/Customers/Delete/{{.CustomerID}}" method="post" class="d-inline"
+                              data-confirm="顧客「{{.CustomerName}}」を削除します。よろしいですか？">
+                            <input type="hidden" name="version" value="{{.Version}}" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+                        </form>
+                    </td>
+                </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+
+{{end}}

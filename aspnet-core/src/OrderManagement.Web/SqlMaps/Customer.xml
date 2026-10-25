@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- 顧客マスタ -->
+<SmartSqlMap Scope="Customer" xmlns="http://SmartSql.net/schemas/SmartSqlMap.xsd">
+  <Statements>
+
+    <!-- 検索条件（Search / Count で共用） -->
+    <Statement Id="SearchCondition">
+      WHERE c.IsDeleted = 0
+      <IsNotEmpty Property="CustomerCode">
+        AND c.CustomerCode LIKE @CustomerCode + '%'
+      </IsNotEmpty>
+      <IsNotEmpty Property="CustomerName">
+        AND (c.CustomerName LIKE '%' + @CustomerName + '%' OR c.CustomerKana LIKE '%' + @CustomerName + '%')
+      </IsNotEmpty>
+    </Statement>
+
+    <Statement Id="Search">
+      SELECT c.CustomerId, c.CustomerCode, c.CustomerName, c.CustomerKana, c.PostalCode,
+             c.Address, c.Tel, c.Email, c.Version, c.CreatedAt, c.UpdatedAt
+      FROM M_Customer c
+      <Include RefId="SearchCondition" />
+      ORDER BY c.CustomerCode
+      OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY
+    </Statement>
+
+    <Statement Id="Count">
+      SELECT COUNT(*) FROM M_Customer c
+      <Include RefId="SearchCondition" />
+    </Statement>
+
+    <Statement Id="GetAll">
+      SELECT c.CustomerId, c.CustomerCode, c.CustomerName
+      FROM M_Customer c
+      WHERE c.IsDeleted = 0
+      ORDER BY c.CustomerCode
+    </Statement>
+
+    <Statement Id="GetById">
+      SELECT c.CustomerId, c.CustomerCode, c.CustomerName, c.CustomerKana, c.PostalCode,
+             c.Address, c.Tel, c.Email, c.Version, c.CreatedAt, c.UpdatedAt
+      FROM M_Customer c
+      WHERE c.CustomerId = @CustomerId AND c.IsDeleted = 0
+    </Statement>
+
+    <!-- コード重複チェック（自分自身は除外） -->
+    <Statement Id="CountByCode">
+      SELECT COUNT(*) FROM M_Customer
+      WHERE CustomerCode = @CustomerCode AND CustomerId &lt;&gt; @CustomerId
+    </Statement>
+
+    <Statement Id="Insert">
+      INSERT INTO M_Customer (CustomerCode, CustomerName, CustomerKana, PostalCode, Address, Tel, Email)
+      VALUES (@CustomerCode, @CustomerName, @CustomerKana, @PostalCode, @Address, @Tel, @Email);
+      SELECT CAST(SCOPE_IDENTITY() AS INT);
+    </Statement>
+
+    <!-- Version による楽観的排他制御。更新件数 0 なら他ユーザーが先に更新している -->
+    <Statement Id="Update">
+      UPDATE M_Customer
+      SET CustomerCode = @CustomerCode,
+          CustomerName = @CustomerName,
+          CustomerKana = @CustomerKana,
+          PostalCode   = @PostalCode,
+          Address      = @Address,
+          Tel          = @Tel,
+          Email        = @Email,
+          Version      = Version + 1,
+          UpdatedAt    = SYSDATETIME()
+      WHERE CustomerId = @CustomerId AND Version = @Version AND IsDeleted = 0
+    </Statement>
+
+    <!-- 論理削除 -->
+    <Statement Id="Delete">
+      UPDATE M_Customer
+      SET IsDeleted = 1, Version = Version + 1, UpdatedAt = SYSDATETIME()
+      WHERE CustomerId = @CustomerId AND Version = @Version AND IsDeleted = 0
+    </Statement>
+
+  </Statements>
+</SmartSqlMap>

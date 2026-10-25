@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}顧客マスタ{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">顧客マスタ</h1>
+    <a href="{% url 'customer_create' %}" class="btn btn-primary">新規登録</a>
+</div>
+
+<form action="{% url 'customer_index' %}" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-3">
+                    <label for="customer_code" class="form-label">顧客コード</label>
+                    <input type="text" id="customer_code" name="customer_code" value="{{ cond.customer_code|default_if_none:'' }}" class="form-control" placeholder="前方一致" />
+                </div>
+                <div class="col-sm-5">
+                    <label for="customer_name" class="form-label">顧客名・カナ</label>
+                    <input type="text" id="customer_name" name="customer_name" value="{{ cond.customer_name|default_if_none:'' }}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-sm-4">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a href="{% url 'customer_index' %}" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include '_pager.html' %}
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>顧客コード</th>
+                <th>顧客名</th>
+                <th>住所</th>
+                <th>電話番号</th>
+                <th>更新日時</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for customer in page_obj %}
+                <tr>
+                    <td>{{ customer.customer_code }}</td>
+                    <td>
+                        <div>{{ customer.customer_name }}</div>
+                        <div class="text-muted small">{{ customer.customer_kana|default_if_none:'' }}</div>
+                    </td>
+                    <td>{{ customer.address|default_if_none:'' }}</td>
+                    <td>{{ customer.tel|default_if_none:'' }}</td>
+                    <td>{{ customer.updated_at|date:'Y/m/d H:i' }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="{% url 'customer_edit' customer.customer_id %}" class="btn btn-outline-primary btn-sm">編集</a>
+                        <form action="{% url 'customer_delete' customer.customer_id %}" method="post" class="d-inline"
+                              data-confirm="顧客「{{ customer.customer_name }}」を削除します。よろしいですか？">
+                            {% csrf_token %}
+                            <input type="hidden" name="version" value="{{ customer.version }}" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

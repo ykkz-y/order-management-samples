@@ -1,0 +1,24 @@
+{
+  "dbs": [
+    { "key": "sqlserver", "name": "SQL Server 2025 Express", "services": ["MSSQL$SQLEXPRESS"] },
+    { "key": "oracle", "name": "Oracle 26ai Free", "services": ["OracleOraDB23Home1TNSListener", "OracleServiceFREE"] },
+    { "key": "postgres", "name": "PostgreSQL 18", "services": ["postgresql-x64-18"] },
+    { "key": "mysql", "name": "MySQL 8.4", "services": ["MySQL84"] }
+  ],
+  "apps": [
+    { "key": "aspnet-core", "name": "ASP.NET Core 版", "lang": "C#", "fw": "ASP.NET Core 8", "db": "sqlserver", "port": 5099,
+      "dir": "aspnet-core", "command": "dotnet run --project src\\OrderManagement.Web --launch-profile http" },
+    { "key": "spring", "name": "Spring Boot 版", "lang": "Java", "fw": "Spring Boot 4.0", "db": "oracle", "port": 8080,
+      "dir": "spring", "command": ".\\mvnw.cmd spring-boot:run" },
+    { "key": "django", "name": "Django 版", "lang": "Python", "fw": "Django 6.1", "db": "postgres", "port": 8000,
+      "dir": "django", "command": ".\\.venv\\Scripts\\python manage.py runserver 8000" },
+    { "key": "laravel", "name": "Laravel 版", "lang": "PHP", "fw": "Laravel 13", "db": "mysql", "port": 8001,
+      "dir": "laravel", "command": "php artisan serve --port=8001" },
+    { "key": "go", "name": "Go 版", "lang": "Go", "fw": "標準ライブラリ", "db": "postgres", "port": 8002,
+      "dir": "go", "command": "go run ." },
+    { "key": "nestjs", "name": "NestJS 版", "lang": "TypeScript", "fw": "NestJS 12", "db": "postgres", "port": 3000,
+      "dir": "nestjs", "command": "npm run start:dev" },
+    { "key": "rails", "name": "Rails 版", "lang": "Ruby", "fw": "Rails 8.1", "db": "postgres", "port": 3001,
+      "dir": "rails", "command": "ruby bin\\rails server -p 3001" }
+  ]
+}

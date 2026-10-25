@@ -1,0 +1,50 @@
+<% content_for :title, @product.new_record? ? "商品登録" : "商品編集" %>
+
+<h1 class="h3 mb-3"><%= yield :title %></h1>
+
+<%# data-val-* 属性は jQuery Validation 用。チェック内容は app/models/product.rb の validates と合わせる %>
+<%= form_with model: @product, method: :post,
+              url: @product.new_record? ? create_product_path : update_product_path(@product) do |f| %>
+    <%= render "shared/business_errors", messages: @product.errors[:base] %>
+    <%= f.hidden_field :lock_version %>
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <%= f.label :product_code, "商品コード", class: "form-label" %>
+            <%= f.text_field :product_code, class: input_class(f, :product_code), maxlength: 10,
+                             data: { val: "true", val_required: "商品コードを入力してください。",
+                                     val_regex: "商品コードは半角英数字10文字以内で入力してください。", val_regex_pattern: "^[0-9A-Za-z]{1,10}$" } %>
+            <%= field_error f, :product_code %>
+        </div>
+        <div class="col-md-9">
+            <%= f.label :product_name, "商品名", class: "form-label" %>
+            <%= f.text_field :product_name, class: input_class(f, :product_name), maxlength: 100,
+                             data: { val: "true", val_required: "商品名を入力してください。",
+                                     val_length: "商品名は100文字以内で入力してください。", val_length_max: "100" } %>
+            <%= field_error f, :product_name %>
+        </div>
+        <div class="col-md-6">
+            <%= f.label :category, "カテゴリ", class: "form-label" %>
+            <%= f.text_field :category, class: input_class(f, :category), maxlength: 50,
+                             data: { val: "true", val_length: "カテゴリは50文字以内で入力してください。", val_length_max: "50" } %>
+            <%= field_error f, :category %>
+        </div>
+        <div class="col-md-3">
+            <%= f.label :unit_price, "単価", class: "form-label" %>
+            <div class="input-group">
+                <%= f.number_field :unit_price, min: 0, step: 1, class: "#{input_class(f, :unit_price)} text-end",
+                                   data: { val: "true", val_required: "単価を入力してください。", val_number: "単価は数値で入力してください。",
+                                           val_range: "単価は0～99999999の範囲で入力してください。", val_range_min: "0", val_range_max: "99999999" } %>
+                <span class="input-group-text">円</span>
+            </div>
+            <%= field_error f, :unit_price %>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary"><%= @product.new_record? ? "登録" : "更新" %></button>
+        <a href="<%= products_path %>" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+<% end %>
+
+<% content_for :scripts, render("shared/validation_scripts") %>

@@ -1,0 +1,8 @@
+# 各版の除外設定は、それぞれのフォルダの .gitignore にある
+__pycache__/
+.mypy_cache/
+*.lnk
+Thumbs.db
+desktop.ini
+# ローカル環境のパスワードなど、コミットしないメモ
+*.local.md

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- 受注（ヘッダ・明細） -->
+<SmartSqlMap Scope="Order" xmlns="http://SmartSql.net/schemas/SmartSqlMap.xsd">
+  <Statements>
+
+    <!-- 動的 SQL：値が入力された条件だけを WHERE 句に組み立てる -->
+    <Statement Id="SearchCondition">
+      <Where>
+        <IsNotEmpty Prepend="AND" Property="OrderNo">
+          o.OrderNo LIKE '%' + @OrderNo + '%'
+        </IsNotEmpty>
+        <IsNotNull Prepend="AND" Property="CustomerId">
+          o.CustomerId = @CustomerId
+        </IsNotNull>
+        <IsNotNull Prepend="AND" Property="OrderDateFrom">
+          o.OrderDate &gt;= @OrderDateFrom
+        </IsNotNull>
+        <IsNotNull Prepend="AND" Property="OrderDateTo">
+          o.OrderDate &lt;= @OrderDateTo
+        </IsNotNull>
+        <IsNotNull Prepend="AND" Property="Status">
+          o.Status = @Status
+        </IsNotNull>
+      </Where>
+    </Statement>
+
+    <Statement Id="Search">
+      SELECT o.OrderId, o.OrderNo, o.OrderDate, o.CustomerId, c.CustomerCode, c.CustomerName,
+             o.Status, o.SubTotal, o.TaxAmount, o.TotalAmount, o.Remarks, o.Version
+      FROM T_Order o
+      INNER JOIN M_Customer c ON c.CustomerId = o.CustomerId
+      <Include RefId="SearchCondition" />
+      ORDER BY o.OrderDate DESC, o.OrderId DESC
+      OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY
+    </Statement>
+
+    <Statement Id="Count">
+      SELECT COUNT(*) FROM T_Order o
+      <Include RefId="SearchCondition" />
+    </Statement>
+
+    <Statement Id="GetById">
+      SELECT o.OrderId, o.OrderNo, o.OrderDate, o.CustomerId, c.CustomerCode, c.CustomerName,
+             o.Status, o.SubTotal, o.TaxAmount, o.TotalAmount, o.Remarks, o.Version,
+             o.CreatedAt, o.UpdatedAt
+      FROM T_Order o
+      INNER JOIN M_Customer c ON c.CustomerId = o.CustomerId
+      WHERE o.OrderId = @OrderId
+    </Statement>
+
+    <Statement Id="GetDetails">
+      SELECT d.OrderId, d.RowNo, d.ProductId, p.ProductCode, p.ProductName,
+             d.UnitPrice, d.Quantity, d.Amount
+      FROM T_OrderDetail d
+      INNER JOIN M_Product p ON p.ProductId = d.ProductId
+      WHERE d.OrderId = @OrderId
+      ORDER BY d.RowNo
+    </Statement>
+
+    <Statement Id="GetRecent">
+      SELECT TOP (5) o.OrderId, o.OrderNo, o.OrderDate, o.CustomerId, c.CustomerCode, c.CustomerName,
+             o.Status, o.SubTotal, o.TaxAmount, o.TotalAmount
+      FROM T_Order o
+      INNER JOIN M_Customer c ON c.CustomerId = o.CustomerId
+      ORDER BY o.OrderId DESC
+    </Statement>
+
+    <!-- トップ画面の集計（キャンセル分は当月実績から除外） -->
+    <Statement Id="GetDashboardSummary">
+      SELECT
+        (SELECT COUNT(*) FROM T_Order
+          WHERE Status &lt;&gt; 9 AND OrderDate &gt;= @MonthStart AND OrderDate &lt; @NextMonthStart) AS MonthlyOrderCount,
+        (SELECT ISNULL(SUM(TotalAmount), 0) FROM T_Order
+          WHERE Status &lt;&gt; 9 AND OrderDate &gt;= @MonthStart AND OrderDate &lt; @NextMonthStart) AS MonthlyTotalAmount,
+        (SELECT COUNT(*) FROM T_Order WHERE Status = 0) AS UnshippedCount,
+        (SELECT COUNT(*) FROM M_Customer WHERE IsDeleted = 0) AS CustomerCount,
+        (SELECT COUNT(*) FROM M_Product WHERE IsDeleted = 0) AS ProductCount
+    </Statement>
+
+    <!-- 受注番号は シーケンス から採番する（ORD-yyyyMMdd-00001） -->
+    <Statement Id="Insert">
+      INSERT INTO T_Order (OrderNo, OrderDate, CustomerId, Status, SubTotal, TaxAmount, TotalAmount, Remarks)
+      VALUES ('ORD-' + CONVERT(CHAR(8), @OrderDate, 112) + '-'
+                + RIGHT('00000' + CAST(NEXT VALUE FOR Seq_OrderNo AS VARCHAR(10)), 5),
+              @OrderDate, @CustomerId, @Status, @SubTotal, @TaxAmount, @TotalAmount, @Remarks);
+      SELECT CAST(SCOPE_IDENTITY() AS INT);
+    </Statement>
+
+    <Statement Id="InsertDetail">
+      INSERT INTO T_OrderDetail (OrderId, RowNo, ProductId, UnitPrice, Quantity, Amount)
+      VALUES (@OrderId, @RowNo, @ProductId, @UnitPrice, @Quantity, @Amount)
+    </Statement>
+
+    <!-- 変更できるのは「受注」状態（Status = 0）のものだけ -->
+    <Statement Id="Update">
+      UPDATE T_Order
+      SET OrderDate   = @OrderDate,
+          CustomerId  = @CustomerId,
+          SubTotal    = @SubTotal,
+          TaxAmount   = @TaxAmount,
+          TotalAmount = @TotalAmount,
+          Remarks     = @Remarks,
+          Version     = Version + 1,
+          UpdatedAt   = SYSDATETIME()
+      WHERE OrderId = @OrderId AND Version = @Version AND Status = 0
+    </Statement>
+
+    <Statement Id="UpdateStatus">
+      UPDATE T_Order
+      SET Status = @Status, Version = Version + 1, UpdatedAt = SYSDATETIME()
+      WHERE OrderId = @OrderId AND Version = @Version AND Status = 0
+    </Statement>
+
+    <Statement Id="DeleteDetails">
+      DELETE FROM T_OrderDetail WHERE OrderId = @OrderId
+    </Statement>
+
+  </Statements>
+</SmartSqlMap>

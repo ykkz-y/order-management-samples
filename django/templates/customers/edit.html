@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_new %}顧客登録{% else %}顧客編集{% endif %}{% endblock %}
+{% block content %}
+
+<h1 class="h3 mb-3">{% if is_new %}顧客登録{% else %}顧客編集{% endif %}</h1>
+
+{# data-val-* 属性は jQuery Validation 用。チェック内容は forms.py の CustomerForm と合わせる #}
+<form action="{% if is_new %}{% url 'customer_create' %}{% else %}{% url 'customer_edit' customer_id %}{% endif %}" method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger validation-summary-errors">
+            <ul>
+                {% for message in form.non_field_errors %}<li>{{ message }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <input type="hidden" id="version" name="version" value="{{ form.version.value|default_if_none:0 }}" />
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label" for="customer_code">顧客コード</label>
+            <input class="form-control{% if form.customer_code.errors %} input-validation-error{% endif %}" maxlength="10" type="text"
+                   id="customer_code" name="customer_code" value="{{ form.customer_code.value|default_if_none:'' }}"
+                   data-val="true" data-val-required="顧客コードを入力してください。"
+                   data-val-regex="顧客コードは半角英数字10文字以内で入力してください。" data-val-regex-pattern="^[0-9A-Za-z]{1,10}$" />
+            {% include '_field_error.html' with field=form.customer_code %}
+        </div>
+        <div class="col-md-9"></div>
+        <div class="col-md-6">
+            <label class="form-label" for="customer_name">顧客名</label>
+            <input class="form-control{% if form.customer_name.errors %} input-validation-error{% endif %}" type="text" maxlength="100"
+                   id="customer_name" name="customer_name" value="{{ form.customer_name.value|default_if_none:'' }}"
+                   data-val="true" data-val-required="顧客名を入力してください。"
+                   data-val-length="顧客名は100文字以内で入力してください。" data-val-length-max="100" />
+            {% include '_field_error.html' with field=form.customer_name %}
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="customer_kana">顧客名カナ</label>
+            <input class="form-control{% if form.customer_kana.errors %} input-validation-error{% endif %}" type="text" maxlength="100"
+                   id="customer_kana" name="customer_kana" value="{{ form.customer_kana.value|default_if_none:'' }}"
+                   data-val="true" data-val-length="顧客名カナは100文字以内で入力してください。" data-val-length-max="100" />
+            {% include '_field_error.html' with field=form.customer_kana %}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="postal_code">郵便番号</label>
+            <input class="form-control{% if form.postal_code.errors %} input-validation-error{% endif %}" placeholder="123-4567" type="text"
+                   id="postal_code" name="postal_code" value="{{ form.postal_code.value|default_if_none:'' }}"
+                   data-val="true" data-val-regex="郵便番号は 123-4567 の形式で入力してください。" data-val-regex-pattern="^\d{3}-\d{4}$" />
+            {% include '_field_error.html' with field=form.postal_code %}
+        </div>
+        <div class="col-md-9">
+            <label class="form-label" for="address">住所</label>
+            <input class="form-control{% if form.address.errors %} input-validation-error{% endif %}" type="text" maxlength="200"
+                   id="address" name="address" value="{{ form.address.value|default_if_none:'' }}"
+                   data-val="true" data-val-length="住所は200文字以内で入力してください。" data-val-length-max="200" />
+            {% include '_field_error.html' with field=form.address %}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="tel">電話番号</label>
+            <input class="form-control{% if form.tel.errors %} input-validation-error{% endif %}" type="text"
+                   id="tel" name="tel" value="{{ form.tel.value|default_if_none:'' }}"
+                   data-val="true" data-val-regex="電話番号は半角数字とハイフンで入力してください。" data-val-regex-pattern="^[0-9\-]{1,20}$" />
+            {% include '_field_error.html' with field=form.tel %}
+        </div>
+        <div class="col-md-8">
+            <label class="form-label" for="email">メールアドレス</label>
+            <input class="form-control{% if form.email.errors %} input-validation-error{% endif %}" type="email" maxlength="100"
+                   id="email" name="email" value="{{ form.email.value|default_if_none:'' }}"
+                   data-val="true" data-val-email="メールアドレスの形式が正しくありません。"
+                   data-val-length="メールアドレスは100文字以内で入力してください。" data-val-length-max="100" />
+            {% include '_field_error.html' with field=form.email %}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">{% if is_new %}登録{% else %}更新{% endif %}</button>
+        <a href="{% url 'customer_index' %}" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</form>
+
+{% endblock %}
+{% block scripts %}{% include '_validation_scripts.html' %}{% endblock %}

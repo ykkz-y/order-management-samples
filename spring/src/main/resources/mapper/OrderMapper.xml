@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 受注（ヘッダ・明細） -->
+<mapper namespace="com.example.ordermanagement.mapper.OrderMapper">
+
+    <!-- 動的 SQL：値が入力された条件だけを WHERE 句に組み立てる -->
+    <sql id="searchCondition">
+        <where>
+            <if test="orderNo != null and orderNo != ''">
+                AND UPPER(o.order_no) LIKE '%' || UPPER(#{orderNo}) || '%'
+            </if>
+            <if test="customerId != null">
+                AND o.customer_id = #{customerId}
+            </if>
+            <if test="orderDateFrom != null">
+                AND o.order_date &gt;= #{orderDateFrom}
+            </if>
+            <if test="orderDateTo != null">
+                AND o.order_date &lt;= #{orderDateTo}
+            </if>
+            <if test="status != null">
+                AND o.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="search" resultType="Order">
+        SELECT o.order_id, o.order_no, o.order_date, o.customer_id, c.customer_code, c.customer_name,
+               o.status, o.sub_total, o.tax_amount, o.total_amount, o.remarks, o.version
+        FROM t_order o
+        INNER JOIN m_customer c ON c.customer_id = o.customer_id
+        <include refid="searchCondition" />
+        ORDER BY o.order_date DESC, o.order_id DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{pageSize} ROWS ONLY
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM t_order o
+        <include refid="searchCondition" />
+    </select>
+
+    <select id="findById" resultType="Order">
+        SELECT o.order_id, o.order_no, o.order_date, o.customer_id, c.customer_code, c.customer_name,
+               o.status, o.sub_total, o.tax_amount, o.total_amount, o.remarks, o.version,
+               o.created_at, o.updated_at
+        FROM t_order o
+        INNER JOIN m_customer c ON c.customer_id = o.customer_id
+        WHERE o.order_id = #{orderId}
+    </select>
+
+    <select id="findDetails" resultType="OrderDetail">
+        SELECT d.order_id, d.row_no, d.product_id, p.product_code, p.product_name,
+               d.unit_price, d.quantity, d.amount
+        FROM t_order_detail d
+        INNER JOIN m_product p ON p.product_id = d.product_id
+        WHERE d.order_id = #{orderId}
+        ORDER BY d.row_no
+    </select>
+
+    <select id="findRecent" resultType="Order">
+        SELECT o.order_id, o.order_no, o.order_date, o.customer_id, c.customer_code, c.customer_name,
+               o.status, o.sub_total, o.tax_amount, o.total_amount
+        FROM t_order o
+        INNER JOIN m_customer c ON c.customer_id = o.customer_id
+        ORDER BY o.order_id DESC
+        FETCH FIRST 5 ROWS ONLY
+    </select>
+
+    <!-- トップ画面の集計（キャンセル分は当月実績から除外） -->
+    <select id="getDashboardSummary" resultType="DashboardSummary">
+        SELECT
+            (SELECT COUNT(*) FROM t_order
+              WHERE status &lt;&gt; 9 AND order_date &gt;= #{monthStart} AND order_date &lt; #{nextMonthStart}) AS monthly_order_count,
+            (SELECT NVL(SUM(total_amount), 0) FROM t_order
+              WHERE status &lt;&gt; 9 AND order_date &gt;= #{monthStart} AND order_date &lt; #{nextMonthStart}) AS monthly_total_amount,
+            (SELECT COUNT(*) FROM t_order WHERE status = 0) AS unshipped_count,
+            (SELECT COUNT(*) FROM m_customer WHERE is_deleted = 0) AS customer_count,
+            (SELECT COUNT(*) FROM m_product WHERE is_deleted = 0) AS product_count
+        FROM dual
+    </select>
+
+    <!-- 受注番号はシーケンスから採番する（ORD-yyyyMMdd-00001） -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="orderId" keyColumn="ORDER_ID">
+        INSERT INTO t_order (order_no, order_date, customer_id, status, sub_total, tax_amount, total_amount, remarks)
+        VALUES ('ORD-' || TO_CHAR(#{orderDate}, 'YYYYMMDD') || '-' || SUBSTR('00000' || seq_order_no.NEXTVAL, -5),
+                #{orderDate}, #{customerId}, #{status}, #{subTotal}, #{taxAmount}, #{totalAmount}, #{remarks})
+    </insert>
+
+    <insert id="insertDetail">
+        INSERT INTO t_order_detail (order_id, row_no, product_id, unit_price, quantity, amount)
+        VALUES (#{orderId}, #{rowNo}, #{productId}, #{unitPrice}, #{quantity}, #{amount})
+    </insert>
+
+    <!-- 変更できるのは「受注」状態（status = 0）のものだけ -->
+    <update id="update">
+        UPDATE t_order
+        SET order_date   = #{orderDate},
+            customer_id  = #{customerId},
+            sub_total    = #{subTotal},
+            tax_amount   = #{taxAmount},
+            total_amount = #{totalAmount},
+            remarks      = #{remarks},
+            version      = version + 1,
+            updated_at   = SYSDATE
+        WHERE order_id = #{orderId} AND version = #{version} AND status = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE t_order
+        SET status = #{status}, version = version + 1, updated_at = SYSDATE
+        WHERE order_id = #{orderId} AND version = #{version} AND status = 0
+    </update>
+
+    <delete id="deleteDetails">
+        DELETE FROM t_order_detail WHERE order_id = #{orderId}
+    </delete>
+
+</mapper>

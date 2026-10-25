@@ -1,0 +1,75 @@
+{{define "title"}}{{if .IsNew}}顧客登録{{else}}顧客編集{{end}}{{end}}
+{{define "content"}}
+{{$e := .Errors}}
+
+<h1 class="h3 mb-3">{{template "title" .}}</h1>
+
+{{/* data-val-* 属性は jQuery Validation 用。チェック内容は forms.go の CustomerForm.Validate と合わせる */}}
+<form action="{{if .IsNew}}/Customers/Create{{else}}/Customers/Edit/{{.Form.CustomerID}}{{end}}" method="post">
+    {{template "business-errors" .BusinessErrors}}
+    <input type="hidden" id="version" name="version" value="{{.Form.Version}}" />
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label" for="customer_code">顧客コード</label>
+            <input class="{{$e.InputClass "customer_code"}}" maxlength="10" type="text"
+                   id="customer_code" name="customer_code" value="{{.Form.CustomerCode}}"
+                   data-val="true" data-val-required="顧客コードを入力してください。"
+                   data-val-regex="顧客コードは半角英数字10文字以内で入力してください。" data-val-regex-pattern="^[0-9A-Za-z]{1,10}$" />
+            {{fieldError $e "customer_code"}}
+        </div>
+        <div class="col-md-9"></div>
+        <div class="col-md-6">
+            <label class="form-label" for="customer_name">顧客名</label>
+            <input class="{{$e.InputClass "customer_name"}}" type="text" maxlength="100"
+                   id="customer_name" name="customer_name" value="{{.Form.CustomerName}}"
+                   data-val="true" data-val-required="顧客名を入力してください。"
+                   data-val-length="顧客名は100文字以内で入力してください。" data-val-length-max="100" />
+            {{fieldError $e "customer_name"}}
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="customer_kana">顧客名カナ</label>
+            <input class="{{$e.InputClass "customer_kana"}}" type="text" maxlength="100"
+                   id="customer_kana" name="customer_kana" value="{{.Form.CustomerKana}}"
+                   data-val="true" data-val-length="顧客名カナは100文字以内で入力してください。" data-val-length-max="100" />
+            {{fieldError $e "customer_kana"}}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="postal_code">郵便番号</label>
+            <input class="{{$e.InputClass "postal_code"}}" placeholder="123-4567" type="text"
+                   id="postal_code" name="postal_code" value="{{.Form.PostalCode}}"
+                   data-val="true" data-val-regex="郵便番号は 123-4567 の形式で入力してください。" data-val-regex-pattern="^\d{3}-\d{4}$" />
+            {{fieldError $e "postal_code"}}
+        </div>
+        <div class="col-md-9">
+            <label class="form-label" for="address">住所</label>
+            <input class="{{$e.InputClass "address"}}" type="text" maxlength="200"
+                   id="address" name="address" value="{{.Form.Address}}"
+                   data-val="true" data-val-length="住所は200文字以内で入力してください。" data-val-length-max="200" />
+            {{fieldError $e "address"}}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="tel">電話番号</label>
+            <input class="{{$e.InputClass "tel"}}" type="text"
+                   id="tel" name="tel" value="{{.Form.Tel}}"
+                   data-val="true" data-val-regex="電話番号は半角数字とハイフンで入力してください。" data-val-regex-pattern="^[0-9\-]{1,20}$" />
+            {{fieldError $e "tel"}}
+        </div>
+        <div class="col-md-8">
+            <label class="form-label" for="email">メールアドレス</label>
+            <input class="{{$e.InputClass "email"}}" type="email" maxlength="100"
+                   id="email" name="email" value="{{.Form.Email}}"
+                   data-val="true" data-val-email="メールアドレスの形式が正しくありません。"
+                   data-val-length="メールアドレスは100文字以内で入力してください。" data-val-length-max="100" />
+            {{fieldError $e "email"}}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">{{if .IsNew}}登録{{else}}更新{{end}}</button>
+        <a href="/Customers" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</form>
+
+{{end}}
+{{define "scripts"}}{{template "validation-scripts"}}{{end}}

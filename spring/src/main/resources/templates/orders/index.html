@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout('受注一覧', ~{::content}, ~{})}">
+<body>
+<th:block th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">受注一覧</h1>
+    <a th:href="@{/Orders/Create}" class="btn btn-primary">新規登録</a>
+</div>
+
+<form th:action="@{/Orders}" method="get" th:object="${condition}">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label for="orderNo" class="form-label">受注番号</label>
+                    <input type="text" th:field="*{orderNo}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-md-5">
+                    <label for="customerId" class="form-label">顧客</label>
+                    <select th:field="*{customerId}" class="form-select">
+                        <option value="">（すべて）</option>
+                        <option th:each="c : ${customers}" th:value="${c.customerId}" th:text="|${c.customerCode} ${c.customerName}|"></option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="status" class="form-label">ステータス</label>
+                    <select th:field="*{status}" class="form-select">
+                        <option value="">（すべて）</option>
+                        <option th:each="s : ${statusNames}" th:value="${s.key}" th:text="${s.value}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="orderDateFrom" class="form-label">受注日（開始）</label>
+                    <input type="date" th:field="*{orderDateFrom}" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label for="orderDateTo" class="form-label">受注日（終了）</label>
+                    <input type="date" th:field="*{orderDateTo}" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a th:href="@{/Orders}" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments :: pager(${result})}"></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>受注番号</th>
+                <th>受注日</th>
+                <th>顧客</th>
+                <th>ステータス</th>
+                <th class="text-end">合計金額（税込）</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="order : ${result.items}">
+                <td><a th:href="@{/Orders/Details/{id}(id=${order.orderId})}" th:text="${order.orderNo}"></a></td>
+                <td th:text="${#temporals.format(order.orderDate, 'yyyy/MM/dd')}"></td>
+                <td th:text="|${order.customerCode} ${order.customerName}|"></td>
+                <td><span th:replace="~{fragments :: statusBadge(${order})}"></span></td>
+                <td class="text-end" th:text="${#numbers.formatInteger(order.totalAmount, 1, 'COMMA')}"></td>
+                <td class="text-end text-nowrap">
+                    <a th:if="${order.canEdit}" th:href="@{/Orders/Edit/{id}(id=${order.orderId})}" class="btn btn-outline-primary btn-sm">変更</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</th:block>
+</body>
+</html>

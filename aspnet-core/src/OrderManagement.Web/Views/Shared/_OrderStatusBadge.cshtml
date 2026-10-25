@@ -1,0 +1,10 @@
+@model int
+@{
+    var css = Model switch
+    {
+        OrderStatus.Received => "text-bg-primary",
+        OrderStatus.Shipped => "text-bg-success",
+        _ => "text-bg-secondary",
+    };
+}
+<span class="badge @css">@OrderStatus.GetName(Model)</span>

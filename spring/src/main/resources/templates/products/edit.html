@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(${product.productId == 0} ? '商品登録' : '商品編集', ~{::content}, ~{fragments :: validationScripts})}">
+<body>
+<th:block th:fragment="content" th:with="isNew=${product.productId == 0}">
+
+<h1 class="h3 mb-3" th:text="${isNew} ? '商品登録' : '商品編集'"></h1>
+
+<!--/* data-val-* 属性は jQuery Validation 用。チェック内容は Product クラスのアノテーションと合わせる */-->
+<form th:action="${isNew} ? @{/Products/Create} : @{/Products/Edit}" method="post" th:object="${product}">
+    <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger validation-summary-errors">
+        <ul>
+            <li th:each="message : ${#fields.globalErrors()}" th:text="${message}"></li>
+        </ul>
+    </div>
+    <input type="hidden" th:field="*{productId}" />
+    <input type="hidden" th:field="*{version}" />
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label" for="productCode">商品コード</label>
+            <input class="form-control" maxlength="10" type="text" th:field="*{productCode}" th:errorclass="input-validation-error"
+                   data-val="true" data-val-required="商品コードを入力してください。"
+                   data-val-regex="商品コードは半角英数字10文字以内で入力してください。" data-val-regex-pattern="^[0-9A-Za-z]{1,10}$" />
+            <span class="text-danger small" data-valmsg-for="productCode" data-valmsg-replace="true"
+                  th:classappend="${#fields.hasErrors('productCode')} ? 'field-validation-error' : 'field-validation-valid'"
+                  th:text="${#fields.hasErrors('productCode')} ? ${#fields.errors('productCode')[0]}"></span>
+        </div>
+        <div class="col-md-9">
+            <label class="form-label" for="productName">商品名</label>
+            <input class="form-control" type="text" maxlength="100" th:field="*{productName}" th:errorclass="input-validation-error"
+                   data-val="true" data-val-required="商品名を入力してください。"
+                   data-val-length="商品名は100文字以内で入力してください。" data-val-length-max="100" />
+            <span class="text-danger small" data-valmsg-for="productName" data-valmsg-replace="true"
+                  th:classappend="${#fields.hasErrors('productName')} ? 'field-validation-error' : 'field-validation-valid'"
+                  th:text="${#fields.hasErrors('productName')} ? ${#fields.errors('productName')[0]}"></span>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="category">カテゴリ</label>
+            <input class="form-control" type="text" maxlength="50" th:field="*{category}" th:errorclass="input-validation-error"
+                   data-val="true" data-val-length="カテゴリは50文字以内で入力してください。" data-val-length-max="50" />
+            <span class="text-danger small" data-valmsg-for="category" data-valmsg-replace="true"
+                  th:classappend="${#fields.hasErrors('category')} ? 'field-validation-error' : 'field-validation-valid'"
+                  th:text="${#fields.hasErrors('category')} ? ${#fields.errors('category')[0]}"></span>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="unitPrice">単価</label>
+            <div class="input-group">
+                <input type="number" min="0" step="1" class="form-control text-end" id="unitPrice" name="unitPrice"
+                       th:value="${product.unitPrice != null} ? ${#numbers.formatInteger(product.unitPrice, 1)}"
+                       th:classappend="${#fields.hasErrors('unitPrice')} ? 'input-validation-error'"
+                       data-val="true" data-val-required="単価を入力してください。" data-val-number="単価は数値で入力してください。"
+                       data-val-range="単価は0～99999999の範囲で入力してください。" data-val-range-min="0" data-val-range-max="99999999" />
+                <span class="input-group-text">円</span>
+            </div>
+            <span class="text-danger small" data-valmsg-for="unitPrice" data-valmsg-replace="true"
+                  th:classappend="${#fields.hasErrors('unitPrice')} ? 'field-validation-error' : 'field-validation-valid'"
+                  th:text="${#fields.hasErrors('unitPrice')} ? ${#fields.errors('unitPrice')[0]}"></span>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary" th:text="${isNew} ? '登録' : '更新'"></button>
+        <a th:href="@{/Products}" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</form>
+
+</th:block>
+</body>
+</html>

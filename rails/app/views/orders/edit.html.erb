@@ -1,0 +1,104 @@
+<% content_for :title, @order.new_record? ? "受注登録" : "受注変更" %>
+
+<h1 class="h3 mb-3"><%= yield :title %></h1>
+
+<%= form_with model: @order, method: :post, id: "orderForm",
+              url: @order.new_record? ? create_order_path : update_order_path(@order) do |f| %>
+    <%= render "shared/business_errors", messages: @messages %>
+    <%= f.hidden_field :lock_version %>
+
+    <div class="row g-3 mb-4">
+        <% unless @order.new_record? %>
+            <div class="col-md-3">
+                <label class="form-label">受注番号</label>
+                <input class="form-control" value="<%= @order.order_no %>" readonly />
+            </div>
+        <% end %>
+        <div class="col-md-3">
+            <%= f.label :order_date, "受注日", class: "form-label" %>
+            <%= f.date_field :order_date, class: "form-control" %>
+        </div>
+        <div class="col-md-6">
+            <%= f.label :customer_id, "顧客", class: "form-label" %>
+            <%= f.select :customer_id, @customers.map { |c| ["#{c.customer_code} #{c.customer_name}", c.id] },
+                         { include_blank: "（選択してください）" }, class: "form-select" %>
+        </div>
+        <div class="col-12">
+            <%= f.label :remarks, "備考", class: "form-label" %>
+            <%= f.text_area :remarks, class: "form-control", rows: 2, maxlength: 500 %>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">明細</h2>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="addRow">行を追加</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle" id="detailTable">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width: 4rem;">No.</th>
+                    <th>商品</th>
+                    <th style="width: 10rem;">単価</th>
+                    <th style="width: 8rem;">数量</th>
+                    <th class="text-end" style="width: 10rem;">金額</th>
+                    <th style="width: 5rem;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <%# name の添字（details[n]）は order-edit.js が行の追加・削除のたびに振り直す %>
+                <% product_options = @products.map { |p| ["#{p.product_code} #{p.product_name}", p.id, { data: { price: p.unit_price.to_i } }] } %>
+                <% @rows.each_with_index do |row, i| %>
+                    <tr class="detail-row">
+                        <td class="text-center row-no"></td>
+                        <td>
+                            <%= select_tag "details[#{i}][product_id]", options_for_select(product_options, row["product_id"]),
+                                           include_blank: "（選択してください）", id: nil,
+                                           class: "form-select form-select-sm product-select", "aria-label": "商品" %>
+                        </td>
+                        <td>
+                            <%= number_field_tag "details[#{i}][unit_price]", row["unit_price"], min: 0, step: 1, id: nil,
+                                                 class: "form-control form-control-sm text-end unit-price", "aria-label": "単価" %>
+                        </td>
+                        <td>
+                            <%= number_field_tag "details[#{i}][quantity]", row["quantity"], min: 1, max: 9999, step: 1, id: nil,
+                                                 class: "form-control form-control-sm text-end quantity", "aria-label": "数量" %>
+                        </td>
+                        <td class="text-end amount"></td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-outline-danger btn-sm remove-row">削除</button>
+                        </td>
+                    </tr>
+                <% end %>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" class="text-end">小計</td>
+                    <td class="text-end" id="subTotal"></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-end">消費税（10%）</td>
+                    <td class="text-end" id="taxAmount"></td>
+                    <td></td>
+                </tr>
+                <tr class="fw-bold">
+                    <td colspan="4" class="text-end">合計金額</td>
+                    <td class="text-end" id="totalAmount"></td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary"><%= @order.new_record? ? "登録" : "更新" %></button>
+        <% if @order.new_record? %>
+            <a href="<%= orders_path %>" class="btn btn-outline-secondary">一覧へ戻る</a>
+        <% else %>
+            <a href="<%= order_path(@order) %>" class="btn btn-outline-secondary">詳細へ戻る</a>
+        <% end %>
+    </div>
+<% end %>
+
+<% content_for :scripts, tag.script(src: "/js/order-edit.js") %>

@@ -1,0 +1,54 @@
+{{/* 画面で共通に使う部品 */}}
+
+{{/* ページャ。検索フォーム（GET）の中に置く。ボタン押下で検索条件ごと page を送信する。引数は model.Page */}}
+{{define "pager"}}
+<div class="d-flex justify-content-between align-items-center my-2">
+    <div class="text-muted">
+        {{if eq .Total 0}}
+            <span>該当するデータがありません。</span>
+        {{else}}
+            <span>全 {{.Total}} 件中 {{.FirstItem}} ～ {{.LastItem}} 件を表示</span>
+        {{end}}
+    </div>
+    {{if gt .LastPage 1}}
+        {{$current := .Number}}
+        <nav aria-label="ページ切り替え">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item{{if not .HasPrev}} disabled{{end}}">
+                    <button type="submit" class="page-link" name="page" value="{{.Prev}}"{{if not .HasPrev}} disabled{{end}}>前へ</button>
+                </li>
+                {{range .PageNumbers}}
+                    <li class="page-item{{if eq . $current}} active{{end}}">
+                        <button type="submit" class="page-link" name="page" value="{{.}}">{{.}}</button>
+                    </li>
+                {{end}}
+                <li class="page-item{{if not .HasNext}} disabled{{end}}">
+                    <button type="submit" class="page-link" name="page" value="{{.Next}}"{{if not .HasNext}} disabled{{end}}>次へ</button>
+                </li>
+            </ul>
+        </nav>
+    {{end}}
+</div>
+{{end}}
+
+{{/* 受注ステータスのバッジ。引数は model.OrderStatus */}}
+{{define "status-badge"}}<span class="badge {{.BadgeClass}}">{{.Label}}</span>{{end}}
+
+{{/* 業務エラー（コード重複・排他エラーなど）をフォームの先頭に表示する。引数はメッセージの一覧 */}}
+{{define "business-errors"}}
+{{if .}}
+    <div class="alert alert-danger validation-summary-errors">
+        <ul>
+            {{range .}}
+                <li>{{.}}</li>
+            {{end}}
+        </ul>
+    </div>
+{{end}}
+{{end}}
+
+{{/* 入力フォームのクライアント側検証（jQuery Validation） */}}
+{{define "validation-scripts"}}
+<script src="/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+{{end}}

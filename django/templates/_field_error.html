@@ -1,0 +1,2 @@
+{# 入力欄の下に出すエラーメッセージ（先頭の 1 件）。jQuery Validation もこの span に表示する #}
+<span class="text-danger small {% if field.errors %}field-validation-error{% else %}field-validation-valid{% endif %}" data-valmsg-for="{{ field.name }}" data-valmsg-replace="true">{{ field.errors.0 }}</span>

@@ -1,0 +1,70 @@
+@model SearchViewModel<CustomerSearchCondition, Customer>
+@{
+    ViewData["Title"] = "顧客マスタ";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">顧客マスタ</h1>
+    <a asp-action="Create" class="btn btn-primary">新規登録</a>
+</div>
+
+<form asp-action="Index" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-3">
+                    <label asp-for="Condition.CustomerCode" class="form-label"></label>
+                    <input asp-for="Condition.CustomerCode" class="form-control" placeholder="前方一致" />
+                </div>
+                <div class="col-sm-5">
+                    <label asp-for="Condition.CustomerName" class="form-label"></label>
+                    <input asp-for="Condition.CustomerName" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-sm-4">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <partial name="_Pager" model="Model.Result" />
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>顧客コード</th>
+                <th>顧客名</th>
+                <th>住所</th>
+                <th>電話番号</th>
+                <th>更新日時</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var customer in Model.Result.Items)
+            {
+                <tr>
+                    <td>@customer.CustomerCode</td>
+                    <td>
+                        <div>@customer.CustomerName</div>
+                        <div class="text-muted small">@customer.CustomerKana</div>
+                    </td>
+                    <td>@customer.Address</td>
+                    <td>@customer.Tel</td>
+                    <td>@customer.UpdatedAt.ToString("yyyy/MM/dd HH:mm")</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@customer.CustomerId" class="btn btn-outline-primary btn-sm">編集</a>
+                        <form asp-action="Delete" asp-route-id="@customer.CustomerId" method="post" class="d-inline"
+                              data-confirm="顧客「@customer.CustomerName」を削除します。よろしいですか？">
+                            <input type="hidden" name="version" value="@customer.Version" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

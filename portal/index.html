@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>受注管理ポータル</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1f2328; --muted: #656d76; --line: #d0d7de;
+    --blue: #0d6efd; --green: #1a7f37; --amber: #9a6700; --red: #cf222e; --gray: #8c959f;
+    --green-bg: #dafbe1; --amber-bg: #fff8c5; --gray-bg: #eaeef2; --red-bg: #ffebe9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #8d96a0; --line: #30363d;
+      --blue: #4493f8; --green: #3fb950; --amber: #d29922; --red: #f85149; --gray: #6e7681;
+      --green-bg: #12261e; --amber-bg: #272115; --gray-bg: #21262d; --red-bg: #2d1416;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: "Meiryo UI", "Yu Gothic UI", system-ui, sans-serif; font-size: 14px; }
+  header { padding: 20px 24px 8px; max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 22px; }
+  header p { margin: 6px 0 0; color: var(--muted); }
+  main { padding: 8px 24px 32px; max-width: 1200px; margin: 0 auto; }
+  h2 { font-size: 15px; margin: 20px 0 10px; }
+  .notice { padding: 10px 14px; border-radius: 6px; background: var(--amber-bg); color: var(--amber);
+            border: 1px solid var(--line); margin-top: 12px; display: none; }
+  .dbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .name { font-weight: bold; font-size: 15px; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .running { background: var(--green-bg); color: var(--green); }
+  .starting { background: var(--amber-bg); color: var(--amber); }
+  .stopped, .missing, .unknown { background: var(--gray-bg); color: var(--muted); }
+  .meta { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+  .warn { color: var(--amber); }
+  .buttons { display: flex; gap: 6px; margin-top: 12px; }
+  button, a.btn { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+                  border: 1px solid var(--line); background: var(--card); color: var(--text); text-decoration: none; }
+  a.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button:disabled, a.btn.disabled { opacity: .4; cursor: default; pointer-events: none; }
+  button.stop { color: var(--red); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  #toast { position: fixed; right: 16px; bottom: 16px; max-width: 360px; padding: 10px 14px; border-radius: 6px;
+           background: var(--red-bg); color: var(--red); border: 1px solid var(--line); display: none; }
+  @media (max-width: 480px) { header, main { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>受注管理ポータル</h1>
+  <p>同じ受注管理システムを 7 つの言語・フレームワークで作ったサンプルの起動と表示</p>
+  <div id="offline" class="notice">
+    ポータルのサーバー（portal.ps1）につながっていません。起動・停止と状態表示を使うには、
+    <code>portal\start-portal.cmd</code> をダブルクリックして <code>http://localhost:8090</code> を開いてください。
+    下の「開く」リンクはそのまま使えます。
+  </div>
+</header>
+<main>
+  <h2>データベース</h2>
+  <div id="dbs" class="dbs"></div>
+  <div class="hint" id="dbHint">起動・停止のときは、Windows の管理者確認（UAC）が表示されます。</div>
+
+  <h2>アプリケーション</h2>
+  <div id="apps" class="apps"></div>
+  <div class="hint">起動すると版ごとにコンソールのウィンドウが開き、ログが表示されます。停止はこの画面の「停止」か、そのウィンドウで Ctrl+C。</div>
+</main>
+<div id="toast"></div>
+
+<script>
+// portal.ps1 につながらないとき（index.html を直接開いたとき）の表示用
+const FALLBACK = {
+  dbs: [],
+  apps: [
+    { key: "aspnet-core", name: "ASP.NET Core 版", lang: "C#", fw: "ASP.NET Core 8", port: 5099 },
+    { key: "spring", name: "Spring Boot 版", lang: "Java", fw: "Spring Boot 4.0", port: 8080 },
+    { key: "django", name: "Django 版", lang: "Python", fw: "Django 6.1", port: 8000 },
+    { key: "laravel", name: "Laravel 版", lang: "PHP", fw: "Laravel 13", port: 8001 },
+    { key: "go", name: "Go 版", lang: "Go", fw: "標準ライブラリ", port: 8002 },
+    { key: "nestjs", name: "NestJS 版", lang: "TypeScript", fw: "NestJS 12", port: 3000 },
+    { key: "rails", name: "Rails 版", lang: "Ruby", fw: "Rails 8.1", port: 3001 },
+  ],
+};
+const LABEL = { running: "起動中", starting: "起動処理中", stopped: "停止中", missing: "未インストール", unknown: "―" };
+let config = null;
+let online = false;
+const busy = new Set();   // 操作直後で、状態が変わるのを待っているもの
+
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function toast(message) {
+  const t = $("#toast");
+  t.textContent = message;
+  t.style.display = "block";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (t.style.display = "none"), 6000);
+}
+
+function render() {
+  const dbName = Object.fromEntries((config.dbs || []).map((d) => [d.key, d.name]));
+  $("#dbs").innerHTML = (config.dbs || []).map((d) => `
+    <div class="card">
+      <div class="row"><span class="name">${esc(d.name)}</span><span class="badge unknown" id="db-${d.key}">―</span></div>
+      <div class="sub">${esc(d.services.join(" / "))}</div>
+      <div class="buttons">
+        <button data-kind="dbs" data-key="${d.key}" data-action="start">起動</button>
+        <button class="stop" data-kind="dbs" data-key="${d.key}" data-action="stop">停止</button>
+      </div>
+    </div>`).join("") || `<div class="hint">（portal.ps1 につながると表示されます）</div>`;
+  $("#apps").innerHTML = config.apps.map((a) => `
+    <div class="card">
+      <div class="row"><span class="name">${esc(a.name)}</span><span class="badge unknown" id="app-${a.key}">―</span></div>
+      <div class="sub">${esc(a.lang)} ／ ${esc(a.fw)}</div>
+      <div class="meta">
+        <span>:${a.port}</span>
+        ${a.db ? `<span>DB：${esc(dbName[a.db] || a.db)} <span class="warn" id="dbwarn-${a.key}"></span></span>` : ""}
+      </div>
+      <div class="buttons">
+        <a class="btn primary" id="open-${a.key}" href="http://localhost:${a.port}/" target="_blank" rel="noopener">開く</a>
+        <button data-kind="apps" data-key="${a.key}" data-action="start">起動</button>
+        <button class="stop" data-kind="apps" data-key="${a.key}" data-action="stop">停止</button>
+      </div>
+    </div>`).join("");
+}
+
+function setBadge(el, state) {
+  el.className = "badge " + state;
+  el.textContent = LABEL[state] || state;
+}
+
+function applyStatus(status) {
+  const dbState = {};
+  for (const d of status.dbs) {
+    dbState[d.key] = d.state;
+    setBadge($("#db-" + d.key), d.state);
+    const running = d.state === "running";
+    document.querySelector(`[data-kind=dbs][data-key="${d.key}"][data-action=start]`).disabled = running || d.state === "missing" || busy.has("dbs:" + d.key);
+    document.querySelector(`[data-kind=dbs][data-key="${d.key}"][data-action=stop]`).disabled = !running || busy.has("dbs:" + d.key);
+  }
+  $("#dbHint").textContent = status.isAdmin
+    ? "ポータルが管理者権限で動いているので、確認なしで起動・停止します。"
+    : "起動・停止のときは、Windows の管理者確認（UAC）が表示されます。";
+  for (const a of status.apps) {
+    setBadge($("#app-" + a.key), a.state);
+    $("#open-" + a.key).classList.toggle("disabled", a.state !== "running");
+    const b = busy.has("apps:" + a.key);
+    document.querySelector(`[data-kind=apps][data-key="${a.key}"][data-action=start]`).disabled = a.state !== "stopped" || b;
+    document.querySelector(`[data-kind=apps][data-key="${a.key}"][data-action=stop]`).disabled = a.state === "stopped" || b;
+    const app = config.apps.find((x) => x.key === a.key);
+    const w = $("#dbwarn-" + a.key);
+    if (w) w.textContent = app.db && dbState[app.db] !== "running" ? "（停止中）" : "";
+  }
+}
+
+async function poll() {
+  try {
+    const res = await fetch("/api/status", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    applyStatus(await res.json());
+    busy.clear();
+  } catch {
+    // 一時的なエラーは次回のポーリングで回復する
+  }
+}
+
+async function act(kind, key, action) {
+  busy.add(kind + ":" + key);
+  document.querySelectorAll(`[data-kind=${kind}][data-key="${key}"]`).forEach((b) => (b.disabled = true));
+  try {
+    const res = await fetch(`/api/${kind}/${key}/${action}`, { method: "POST", headers: { "X-Portal": "1" } });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || res.status);
+    }
+  } catch (e) {
+    toast(`${action === "start" ? "起動" : "停止"}できませんでした：${e.message}`);
+  }
+  setTimeout(poll, 800);
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-action]");
+  if (b && online) act(b.dataset.kind, b.dataset.key, b.dataset.action);
+});
+
+(async function init() {
+  try {
+    if (location.protocol === "file:") throw new Error("file");
+    const res = await fetch("/api/config", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    config = await res.json();
+    online = true;
+  } catch {
+    config = FALLBACK;
+  }
+  render();
+  if (online) {
+    await poll();
+    setInterval(poll, 2000);
+  } else {
+    $("#offline").style.display = "block";
+    document.querySelectorAll("button[data-action]").forEach((b) => (b.disabled = true));
+    document.querySelectorAll(".badge").forEach((el) => setBadge(el, "unknown"));
+  }
+})();
+</script>
+</body>
+</html>

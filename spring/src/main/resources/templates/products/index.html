@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout('商品マスタ', ~{::content}, ~{})}">
+<body>
+<th:block th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">商品マスタ</h1>
+    <a th:href="@{/Products/Create}" class="btn btn-primary">新規登録</a>
+</div>
+
+<form th:action="@{/Products}" method="get" th:object="${condition}">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-2">
+                    <label for="productCode" class="form-label">商品コード</label>
+                    <input type="text" th:field="*{productCode}" class="form-control" placeholder="前方一致" />
+                </div>
+                <div class="col-sm-4">
+                    <label for="productName" class="form-label">商品名</label>
+                    <input type="text" th:field="*{productName}" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-sm-3">
+                    <label for="category" class="form-label">カテゴリ</label>
+                    <select th:field="*{category}" class="form-select">
+                        <option value="">（すべて）</option>
+                        <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"></option>
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a th:href="@{/Products}" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments :: pager(${result})}"></div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>商品コード</th>
+                <th>商品名</th>
+                <th>カテゴリ</th>
+                <th class="text-end">単価</th>
+                <th>更新日時</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="product : ${result.items}">
+                <td th:text="${product.productCode}"></td>
+                <td th:text="${product.productName}"></td>
+                <td th:text="${product.category}"></td>
+                <td class="text-end" th:text="${#numbers.formatInteger(product.unitPrice, 1, 'COMMA')}"></td>
+                <td th:text="${#temporals.format(product.updatedAt, 'yyyy/MM/dd HH:mm')}"></td>
+                <td class="text-end text-nowrap">
+                    <a th:href="@{/Products/Edit/{id}(id=${product.productId})}" class="btn btn-outline-primary btn-sm">編集</a>
+                    <form th:action="@{/Products/Delete/{id}(id=${product.productId})}" method="post" class="d-inline"
+                          th:data-confirm="|商品「${product.productName}」を削除します。よろしいですか？|">
+                        <input type="hidden" name="version" th:value="${product.version}" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</th:block>
+</body>
+</html>

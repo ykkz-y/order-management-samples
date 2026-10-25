@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout('トップ', ~{::content}, ~{})}">
+<body>
+<th:block th:fragment="content">
+
+<h1 class="h3 mb-3">トップ</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">当月の受注件数</div>
+                <div class="fs-3">[[${#numbers.formatInteger(summary.monthlyOrderCount, 1, 'COMMA')}]] <span class="fs-6">件</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">当月の受注金額（税込）</div>
+                <div class="fs-3">[[${#numbers.formatInteger(summary.monthlyTotalAmount, 1, 'COMMA')}]] <span class="fs-6">円</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">未出荷の受注</div>
+                <div class="fs-3">[[${#numbers.formatInteger(summary.unshippedCount, 1, 'COMMA')}]] <span class="fs-6">件</span></div>
+                <a th:href="@{/Orders(status=0)}" class="small">一覧を見る</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small">マスタ登録数</div>
+                <div>顧客 <span class="fs-5" th:text="${#numbers.formatInteger(summary.customerCount, 1, 'COMMA')}"></span> 件</div>
+                <div>商品 <span class="fs-5" th:text="${#numbers.formatInteger(summary.productCount, 1, 'COMMA')}"></span> 件</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">最近の受注</h2>
+    <a th:href="@{/Orders/Create}" class="btn btn-primary btn-sm">受注を登録する</a>
+</div>
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>受注番号</th>
+                <th>受注日</th>
+                <th>顧客名</th>
+                <th>ステータス</th>
+                <th class="text-end">合計金額</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="order : ${recentOrders}">
+                <td><a th:href="@{/Orders/Details/{id}(id=${order.orderId})}" th:text="${order.orderNo}"></a></td>
+                <td th:text="${#temporals.format(order.orderDate, 'yyyy/MM/dd')}"></td>
+                <td th:text="${order.customerName}"></td>
+                <td><span th:replace="~{fragments :: statusBadge(${order})}"></span></td>
+                <td class="text-end" th:text="${#numbers.formatInteger(order.totalAmount, 1, 'COMMA')}"></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</th:block>
+</body>
+</html>

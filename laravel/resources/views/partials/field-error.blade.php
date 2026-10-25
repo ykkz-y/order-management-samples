@@ -1,0 +1,2 @@
+{{-- 入力欄の下に出すエラーメッセージ（先頭の 1 件）。jQuery Validation もこの span に表示する --}}
+<span class="text-danger small {{ $errors->has($field) ? 'field-validation-error' : 'field-validation-valid' }}" data-valmsg-for="{{ $field }}" data-valmsg-replace="true">{{ $errors->first($field) }}</span>

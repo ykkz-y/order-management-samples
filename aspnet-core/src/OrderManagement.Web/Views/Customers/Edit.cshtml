@@ -1,0 +1,61 @@
+@model Customer
+@{
+    var isNew = Model.CustomerId == 0;
+    ViewData["Title"] = isNew ? "顧客登録" : "顧客編集";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form asp-action="@(isNew ? "Create" : "Edit")" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="CustomerId" />
+    <input type="hidden" asp-for="Version" />
+
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label asp-for="CustomerCode" class="form-label"></label>
+            <input asp-for="CustomerCode" class="form-control" maxlength="10" />
+            <span asp-validation-for="CustomerCode" class="text-danger small"></span>
+        </div>
+        <div class="col-md-9"></div>
+        <div class="col-md-6">
+            <label asp-for="CustomerName" class="form-label"></label>
+            <input asp-for="CustomerName" class="form-control" />
+            <span asp-validation-for="CustomerName" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="CustomerKana" class="form-label"></label>
+            <input asp-for="CustomerKana" class="form-control" />
+            <span asp-validation-for="CustomerKana" class="text-danger small"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="PostalCode" class="form-label"></label>
+            <input asp-for="PostalCode" class="form-control" placeholder="123-4567" />
+            <span asp-validation-for="PostalCode" class="text-danger small"></span>
+        </div>
+        <div class="col-md-9">
+            <label asp-for="Address" class="form-label"></label>
+            <input asp-for="Address" class="form-control" />
+            <span asp-validation-for="Address" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Tel" class="form-label"></label>
+            <input asp-for="Tel" class="form-control" />
+            <span asp-validation-for="Tel" class="text-danger small"></span>
+        </div>
+        <div class="col-md-8">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" />
+            <span asp-validation-for="Email" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">@(isNew ? "登録" : "更新")</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">一覧へ戻る</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

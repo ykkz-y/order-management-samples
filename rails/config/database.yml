@@ -1,0 +1,19 @@
+# PostgreSQL。データベース order_management は他の版と共用し、この版のテーブルはスキーマ rails に作る。
+# 注意：共用のデータベースを消してしまうため、bin/rails db:drop / db:reset / db:setup は使わないこと
+# （初期状態に戻すときは db\setup.ps1 を実行する）
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5432) %>
+  username: <%= ENV.fetch("DB_USER", "orderapp") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "orderapp") %>
+  database: <%= ENV.fetch("DB_NAME", "order_management") %>
+  schema_search_path: rails
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+
+production:
+  <<: *default

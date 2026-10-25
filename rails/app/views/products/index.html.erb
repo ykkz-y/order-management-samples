@@ -1,0 +1,72 @@
+<% content_for :title, "商品マスタ" %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">商品マスタ</h1>
+    <a href="<%= new_product_path %>" class="btn btn-primary">新規登録</a>
+</div>
+
+<form action="<%= products_path %>" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-2">
+                    <label for="product_code" class="form-label">商品コード</label>
+                    <input type="text" id="product_code" name="product_code" value="<%= @cond[:product_code] %>" class="form-control" placeholder="前方一致" />
+                </div>
+                <div class="col-sm-4">
+                    <label for="product_name" class="form-label">商品名</label>
+                    <input type="text" id="product_name" name="product_name" value="<%= @cond[:product_name] %>" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-sm-3">
+                    <label for="category" class="form-label">カテゴリ</label>
+                    <select id="category" name="category" class="form-select">
+                        <option value="">（すべて）</option>
+                        <% @categories.each do |category| %>
+                            <option value="<%= category %>"<%= " selected" if category == @cond[:category] %>><%= category %></option>
+                        <% end %>
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a href="<%= products_path %>" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%= render "shared/pager", page: @result %>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>商品コード</th>
+                <th>商品名</th>
+                <th>カテゴリ</th>
+                <th class="text-end">単価</th>
+                <th>更新日時</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <% @result.items.each do |product| %>
+                <tr>
+                    <td><%= product.product_code %></td>
+                    <td><%= product.product_name %></td>
+                    <td><%= product.category %></td>
+                    <td class="text-end"><%= number product.unit_price %></td>
+                    <td><%= format_datetime product.updated_at %></td>
+                    <td class="text-end text-nowrap">
+                        <a href="<%= edit_product_path(product) %>" class="btn btn-outline-primary btn-sm">編集</a>
+                        <%= form_with url: delete_product_path(product), class: "d-inline",
+                                      data: { confirm: "商品「#{product.product_name}」を削除します。よろしいですか？" } do %>
+                            <%= hidden_field_tag :version, product.lock_version, id: nil %>
+                            <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+                        <% end %>
+                    </td>
+                </tr>
+            <% end %>
+        </tbody>
+    </table>
+</div>

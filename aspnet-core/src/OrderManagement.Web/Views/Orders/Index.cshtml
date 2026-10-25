@@ -1,0 +1,84 @@
+@model SearchViewModel<OrderSearchCondition, Order>
+@{
+    ViewData["Title"] = "受注一覧";
+    var customers = (IList<Customer>)ViewBag.Customers;
+    var customerItems = customers.Select(c => new SelectListItem($"{c.CustomerCode} {c.CustomerName}", c.CustomerId.ToString()));
+    var statusItems = OrderStatus.Names.Select(s => new SelectListItem(s.Value, s.Key.ToString()));
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">受注一覧</h1>
+    <a asp-action="Create" class="btn btn-primary">新規登録</a>
+</div>
+
+<form asp-action="Index" method="get">
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label asp-for="Condition.OrderNo" class="form-label"></label>
+                    <input asp-for="Condition.OrderNo" class="form-control" placeholder="部分一致" />
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Condition.CustomerId" class="form-label"></label>
+                    <select asp-for="Condition.CustomerId" asp-items="customerItems" class="form-select">
+                        <option value="">（すべて）</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Condition.Status" class="form-label"></label>
+                    <select asp-for="Condition.Status" asp-items="statusItems" class="form-select">
+                        <option value="">（すべて）</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Condition.OrderDateFrom" class="form-label"></label>
+                    <input asp-for="Condition.OrderDateFrom" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Condition.OrderDateTo" class="form-label"></label>
+                    <input asp-for="Condition.OrderDateTo" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <button type="submit" class="btn btn-primary">検索</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">クリア</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <partial name="_Pager" model="Model.Result" />
+</form>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>受注番号</th>
+                <th>受注日</th>
+                <th>顧客</th>
+                <th>ステータス</th>
+                <th class="text-end">合計金額（税込）</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in Model.Result.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@order.OrderId">@order.OrderNo</a></td>
+                    <td>@order.OrderDate.ToString("yyyy/MM/dd")</td>
+                    <td>@order.CustomerCode @order.CustomerName</td>
+                    <td><partial name="_OrderStatusBadge" model="order.Status" /></td>
+                    <td class="text-end">@order.TotalAmount.ToString("#,0")</td>
+                    <td class="text-end text-nowrap">
+                        @if (order.CanEdit)
+                        {
+                            <a asp-action="Edit" asp-route-id="@order.OrderId" class="btn btn-outline-primary btn-sm">変更</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
