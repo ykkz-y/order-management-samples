@@ -5,6 +5,8 @@ import re
 import textwrap
 
 from common import *
+from data import FEATURES
+from events import EVENTS
 
 SQLMAP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                           "..", "..", "..", "aspnet-core", "src", "OrderManagement.Web", "SqlMaps")
@@ -105,18 +107,27 @@ def params_of(lines, scope, sid, all_stmts):
     return [p for p in seen if p not in ("Offset", "PageSize")] + [p for p in seen if p in ("Offset", "PageSize")]
 
 
-def sql_spec(path):
-    doc = "SQL定義書"
-    stmts = load_statements()
-    wb = new_book()
-    cover(wb, doc, "受注管理システムで実行する SQL（SmartSql の SqlMap に定義した Statement）の一覧と内容を定義する。",
-          ["対象：ASP.NET Core 版（基準版、SQL Server）。SQL 本文は SqlMaps/*.xml から転記している。",
-           "SQL ID は「Scope.Statement Id」。Repository は Scope と Id を指定して SQL を実行する。",
-           "<Where> <IsNotEmpty> <IsNotNull> <Include> は SmartSql の動的 SQL タグ（iBATIS / MyBatis と同じ考え方）。"])
-    history(wb, doc)
-    toc(wb, doc, [("SQL一覧", "全 SQL の一覧"), ("Customer", "顧客マスタ（SqlMaps/Customer.xml）"),
-                  ("Product", "商品マスタ（SqlMaps/Product.xml）"), ("Order", "受注（SqlMaps/Order.xml）")])
+def sql_ids(steps):
+    ids = []
+    for _, t in steps:
+        for m in re.findall(r"(?:Customer|Product|Order)\.\w+", t):
+            if m in SQL_META and m not in ids:
+                ids.append(m)
+    return ids
 
+
+def feature_sql_ids(f):
+    """機能のイベントが使う SQL ID。検索条件の共通断片は Search に付いていく"""
+    ids = [i for sid in f["screens"] for e in EVENTS[sid] for i in sql_ids(e["steps"])]
+    ids += [i.replace(".Search", ".SearchCondition") for i in ids if i.endswith(".Search")]
+    return set(ids)
+
+
+def feature_of_sql(key):
+    return next(f["name"] for f in FEATURES if key in feature_sql_ids(f))
+
+
+def sql_list_sheet(wb, doc, stmts):
     ws = grid_sheet(wb, "SQL一覧")
     r = header_block(ws, doc, "SQL一覧")
     r = section(ws, r, "SQL一覧")
@@ -124,11 +135,32 @@ def sql_spec(path):
     for i, (scope, sid, _, _) in enumerate(stmts):
         key = f"{scope}.{sid}"
         name, kind, caller, crud = SQL_META[key]
-        rows.append([str(i + 1), key, name, kind, ", ".join(f"{t}({c})" for t, c in crud.items()), caller])
-    table(ws, r, [("No", 2), ("SQL ID", 12), ("SQL名", 13), ("種別", 4), ("対象テーブル（CRUD）", 15), ("呼出元", 18)], rows,
+        rows.append([str(i + 1), key, name, kind, ", ".join(f"{t}({c})" for t, c in crud.items()), caller, feature_of_sql(key)])
+    table(ws, r, [("No", 2), ("SQL ID", 12), ("SQL名", 13), ("種別", 4), ("対象テーブル（CRUD）", 13), ("呼出元", 15), ("機能", 5)], rows,
           center_cols=(0, 3))
 
-    for scope in ("Customer", "Product", "Order"):
+
+SCOPES = {"Customer": "顧客マスタ", "Product": "商品マスタ", "Order": "受注"}
+
+
+def sql_spec(path, f):
+    doc = f"SQL定義書（{f['name']}）"
+    all_stmts = load_statements()
+    keys = feature_sql_ids(f)
+    stmts = [st for st in all_stmts if f"{st[0]}.{st[1]}" in keys]
+    scopes = [sc for sc in SCOPES if any(st[0] == sc for st in stmts)]
+    wb = new_book()
+    cover(wb, doc, f"受注管理システムの{f['name']}機能で実行する SQL（SmartSql の SqlMap に定義した Statement）の一覧と内容を定義する。",
+          ["対象：ASP.NET Core 版（基準版、SQL Server）。SQL 本文は SqlMaps/*.xml から転記している。",
+           "本機能で使う Statement のみ記載する。全 SQL の一覧は「共通設計書」の「SQL一覧」を参照。",
+           "SQL ID は「Scope.Statement Id」。Repository は Scope と Id を指定して SQL を実行する。",
+           "<Where> <IsNotEmpty> <IsNotNull> <Include> は SmartSql の動的 SQL タグ（iBATIS / MyBatis と同じ考え方）。"],
+          version=SPLIT_VERSION)
+    history(wb, doc, [SPLIT_REVISION])
+    toc(wb, doc, [("SQL一覧", f"{f['name']}機能の SQL の一覧")] + [(sc, f"{SCOPES[sc]}（SqlMaps/{sc}.xml）") for sc in scopes])
+    sql_list_sheet(wb, doc, stmts)
+
+    for scope in scopes:
         ws = grid_sheet(wb, scope)
         r = header_block(ws, doc, f"{scope}（SqlMaps/{scope}.xml）")
         for s, sid, lines, comment in stmts:
@@ -139,7 +171,7 @@ def sql_spec(path):
             r = section(ws, r, f"{key}　{name}")
             r = table(ws, r, [("SQL ID", 10), ("SQL名", 14), ("種別", 4), ("対象テーブル（CRUD）", 14), ("呼出元", 22)],
                       [[key, name, kind, ", ".join(f"{t}({c})" for t, c in crud.items()) or "―", caller]], center_cols=(2,))
-            ps = params_of(lines, scope, sid, stmts)
+            ps = params_of(lines, scope, sid, all_stmts)
             if ps:
                 r = section(ws, r, "パラメータ", 2)
                 r = table(ws, r, [("No", 2), ("パラメータ", 10), ("型", 8), ("説明", 44)],

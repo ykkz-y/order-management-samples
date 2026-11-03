@@ -12,6 +12,8 @@ SUBSYSTEM = "受注管理（ASP.NET Core 版）"
 AUTHOR = "Claude Code"
 DATE = "2026/10/25"
 VERSION = "1.0"
+SPLIT_VERSION = "1.1"  # 機能別に分冊した版
+SPLIT_REVISION = (SPLIT_VERSION, "2026/11/02", "全体", "機能別に分冊。機能に拠らない内容は共通設計書へ移動")
 
 FONT = "Meiryo UI"
 NCOL = 64          # 方眼紙の列数
@@ -166,7 +168,7 @@ def scale_cols(cols, total=NCOL):
     return out
 
 
-def cover(wb, doc_name, purpose, extra=None):
+def cover(wb, doc_name, purpose, extra=None, version=VERSION):
     ws = grid_sheet(wb, "表紙")
     # 押印欄
     for i, lab in enumerate(["承認", "確認", "作成"]):
@@ -179,10 +181,10 @@ def cover(wb, doc_name, purpose, extra=None):
     ws.row_dimensions[15].height = 46
     for c in range(14, 52):
         ws.cell(row=16, column=c).border = Border(top=Side(style="medium"))
-    put(ws, 18, 6, 59, f"第 {VERSION} 版", size=14, align="center", border=False)
+    put(ws, 18, 6, 59, f"第 {version} 版", size=14, align="center", border=False)
     ws.row_dimensions[18].height = 24
     info = [("システム名", SYSTEM_NAME), ("サブシステム", SUBSYSTEM), ("ドキュメント名", doc_name),
-            ("版数", VERSION), ("作成日", DATE), ("作成者", AUTHOR)]
+            ("版数", version), ("作成日", DATE), ("作成者", AUTHOR)]
     r = 22
     for k, v in info:
         put(ws, r, 18, 25, k, fill=FILL_LABEL, bold=True, align="center")
@@ -198,13 +200,14 @@ def cover(wb, doc_name, purpose, extra=None):
     return ws
 
 
-def history(wb, doc_name):
+def history(wb, doc_name, revisions=()):
     ws = grid_sheet(wb, "改訂履歴")
     r = header_block(ws, doc_name, "改訂履歴")
     r = section(ws, r, "改訂履歴")
     cols = [("No", 3), ("版数", 4), ("改訂日", 6), ("改訂箇所", 12), ("改訂内容", 27), ("改訂者", 6), ("承認者", 6)]
     rows = [["1", VERSION, DATE, "全体", "新規作成（ASP.NET Core 版のソースから作成）", AUTHOR, ""]]
-    rows += [[str(i), "", "", "", "", "", ""] for i in range(2, 16)]
+    rows += [[str(i + 2), v, d, where, what, AUTHOR, ""] for i, (v, d, where, what) in enumerate(revisions)]
+    rows += [[str(i), "", "", "", "", "", ""] for i in range(len(rows) + 1, 16)]
     table(ws, r, cols, rows, center_cols=(0, 1, 2))
     return ws
 

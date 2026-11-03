@@ -1,6 +1,6 @@
 """画面仕様書・画面項目定義書"""
 from common import *
-from data import ITEMS, SCREENS
+from data import ITEMS, screens_of
 from events import EVENTS
 
 L = 2  # モック内の左余白（列）
@@ -261,24 +261,27 @@ NOTES = {
 }
 
 
-def screen_spec(path):
-    doc = "画面仕様書"
-    wb = new_book()
-    cover(wb, doc, "受注管理システムの各画面について、レイアウト・画面遷移・イベントを定義する。",
-          ["対象：ASP.NET Core 版（基準版）。他の言語版も同じ画面・同じ動作で作っている（項目名の書式などの差異は docs/design.md 9 章）。",
-           "画面項目の詳細は「画面項目定義書」、処理の詳細は「処理仕様書」、入力チェックは「チェックマトリクス仕様書」を参照。"])
-    history(wb, doc)
-    toc(wb, doc, [("画面一覧", "画面 ID・URL・概要"), ("画面遷移図", "画面間の遷移と契機"), ("共通仕様", "全画面共通の方針")]
-        + [(s[0], f"{s[1]}：レイアウト・イベント") for s in SCREENS])
-
-    # 画面一覧
+def screen_list_sheet(wb, doc, screens):
     ws = grid_sheet(wb, "画面一覧")
     r = header_block(ws, doc, "画面一覧")
     r = section(ws, r, "画面一覧")
     table(ws, r, [("No", 2), ("画面ID", 4), ("画面名", 8), ("URL", 11), ("概要", 19), ("Controller.Action", 10), ("View", 10)],
-          [[str(i + 1), *s] for i, s in enumerate(SCREENS)], center_cols=(0, 1))
+          [[str(i + 1), *s] for i, s in enumerate(screens)], center_cols=(0, 1))
 
-    # 画面遷移図
+
+def transition_table(ws, r, sids):
+    r = section(ws, r, "画面遷移一覧")
+    rows = []
+    for sid in sids:
+        for e in EVENTS[sid]:
+            if e["dest"] not in ("自画面", "―"):
+                rows.append([sid, e["name"], e["trigger"], e["req"], e["dest"]])
+    table(ws, r, [("遷移元", 5), ("イベント", 9), ("契機", 20), ("リクエスト", 14), ("遷移先", 16)],
+          rows, center_cols=(0,))
+
+
+def transition_sheet(wb, doc):
+    """全画面の遷移図（共通設計書）"""
     ws = grid_sheet(wb, "画面遷移図")
     r = header_block(ws, doc, "画面遷移図")
     r = section(ws, r, "画面遷移図")
@@ -312,16 +315,10 @@ def screen_spec(path):
     arrow(base + 6, 2, 16, "メニュー（全画面から） →")
     arrow(base + 9, 2, 16, "メニュー（全画面から） →")
     r = base + 12
-    r = section(ws, r, "画面遷移一覧")
-    rows = []
-    for sid, evs in EVENTS.items():
-        for e in evs:
-            if e["dest"] not in ("自画面", "―"):
-                rows.append([sid, e["name"], e["trigger"], e["req"], e["dest"]])
-    table(ws, r, [("遷移元", 5), ("イベント", 9), ("契機", 20), ("リクエスト", 14), ("遷移先", 16)],
-          rows, center_cols=(0,))
+    transition_table(ws, r, list(EVENTS))
 
-    # 共通仕様
+
+def common_spec_sheet(wb, doc):
     ws = grid_sheet(wb, "共通仕様")
     r = header_block(ws, doc, "共通仕様")
     r = section(ws, r, "共通仕様")
@@ -341,37 +338,72 @@ def screen_spec(path):
     ]
     table(ws, r, [("項目", 10), ("内容", 54)], spec)
 
-    # 各画面
-    for s in SCREENS:
-        sid, name = s[0], s[1]
-        ws = grid_sheet(wb, sid)
-        r = header_block(ws, doc, f"{sid} {name}")
-        r = section(ws, r, "画面概要")
-        r = table(ws, r, [("画面ID", 6), ("画面名", 10), ("URL", 14), ("概要", 34)], [[sid, name, s[2], s[3]]])
+
+def screen_sheet(wb, doc, s, item_ref="「画面項目定義書」の項目 No."):
+    sid, name = s[0], s[1]
+    ws = grid_sheet(wb, sid)
+    r = header_block(ws, doc, f"{sid} {name}")
+    r = section(ws, r, "画面概要")
+    r = table(ws, r, [("画面ID", 6), ("画面名", 10), ("URL", 14), ("概要", 34)], [[sid, name, s[2], s[3]]])
+    r += 1
+    r = section(ws, r, "画面レイアウト")
+    r = note(ws, r, f"※ 丸数字は{item_ref}に対応する。データはサンプルデータの例。", color="C00000", size=8)
+    r += DRAW[sid](ws, r) + 1
+    if sid in EVENTS:
+        r = section(ws, r, "イベント一覧")
+        r = table(ws, r, [("No", 2), ("イベント", 8), ("契機", 16), ("リクエスト", 12), ("処理概要", 14), ("遷移先", 12)],
+                  [[str(i + 1), e["name"], e["trigger"], e["req"], e["summary"], e["dest"]] for i, e in enumerate(EVENTS[sid])],
+                  center_cols=(0,))
         r += 1
-        r = section(ws, r, "画面レイアウト")
-        r = note(ws, r, "※ 丸数字は「画面項目定義書」の項目 No. に対応する。データはサンプルデータの例。", color="C00000", size=8)
-        r += DRAW[sid](ws, r) + 1
-        if sid in EVENTS:
-            r = section(ws, r, "イベント一覧")
-            r = table(ws, r, [("No", 2), ("イベント", 8), ("契機", 16), ("リクエスト", 12), ("処理概要", 14), ("遷移先", 12)],
-                      [[str(i + 1), e["name"], e["trigger"], e["req"], e["summary"], e["dest"]] for i, e in enumerate(EVENTS[sid])],
-                      center_cols=(0,))
-            r += 1
-        r = section(ws, r, "画面固有の仕様")
-        for i, t in enumerate(NOTES.get(sid, [])):
-            r = note(ws, r, f"{i + 1}. {t}", 2, NCOL)
+    r = section(ws, r, "画面固有の仕様")
+    for i, t in enumerate(NOTES.get(sid, [])):
+        r = note(ws, r, f"{i + 1}. {t}", 2, NCOL)
+
+
+def screen_spec(path, f):
+    doc = f"画面仕様書（{f['name']}）"
+    screens = screens_of(f)
+    wb = new_book()
+    cover(wb, doc, f"受注管理システムの{f['name']}機能の各画面について、レイアウト・画面遷移・イベントを定義する。",
+          ["対象：ASP.NET Core 版（基準版）。他の言語版も同じ画面・同じ動作で作っている（項目名の書式などの差異は docs/design.md 9 章）。",
+           "全画面の一覧・画面遷移図・共通仕様・共通レイアウトは「共通設計書」を参照。",
+           "画面項目の詳細は「画面項目定義書」、処理の詳細は「処理仕様書」、入力チェックは「チェックマトリクス仕様書」を参照。"],
+          version=SPLIT_VERSION)
+    history(wb, doc, [SPLIT_REVISION])
+    toc(wb, doc, [("画面一覧", "画面 ID・URL・概要"), ("画面遷移一覧", "本機能の画面からの遷移と契機")]
+        + [(s[0], f"{s[1]}：レイアウト・イベント") for s in screens])
+    screen_list_sheet(wb, doc, screens)
+    ws = grid_sheet(wb, "画面遷移一覧")
+    r = header_block(ws, doc, "画面遷移一覧")
+    transition_table(ws, r, f["screens"])
+    for s in screens:
+        screen_sheet(wb, doc, s)
     finish(wb, path)
 
 
-def item_spec(path):
-    doc = "画面項目定義書"
+ITEM_COLS = [("No", 2), ("項目名", 7), ("物理名", 8), ("種別", 4), ("I/O", 3), ("型", 2), ("桁", 2), ("必須", 2),
+             ("初期値", 5), ("表示形式・編集", 7), ("編集元・設定先", 9), ("備考", 13)]
+
+
+def item_sheet(wb, doc, s, title=None):
+    ws = grid_sheet(wb, title or s[0])
+    r = header_block(ws, doc, f"{s[0]} {s[1]}")
+    r = section(ws, r, f"{s[0]} {s[1]}　画面項目定義")
+    rows = [[circled(it[0]), *it[1:]] for it in ITEMS[s[0]]]
+    table(ws, r, ITEM_COLS, rows, center_cols=(0, 3, 4, 5, 6, 7))
+
+
+def item_spec(path, f):
+    doc = f"画面項目定義書（{f['name']}）"
+    screens = screens_of(f)
     wb = new_book()
-    cover(wb, doc, "受注管理システムの各画面の項目（入力・出力・ボタン）について、型・桁・初期値・表示形式・編集元を定義する。",
+    cover(wb, doc, f"受注管理システムの{f['name']}機能の各画面の項目（入力・出力・ボタン）について、型・桁・初期値・表示形式・編集元を定義する。",
           ["対象：ASP.NET Core 版（基準版）。物理名は HTML の name 属性（モデルのプロパティ名）。",
-           "項目 No. は「画面仕様書」の画面レイアウトの丸数字に対応する。入力チェックの詳細は「チェックマトリクス仕様書」を参照。"])
-    history(wb, doc)
-    toc(wb, doc, [("凡例", "列の意味と区分値")] + [(s[0], s[1]) for s in SCREENS])
+           "項目 No. は「画面仕様書」の画面レイアウトの丸数字に対応する。入力チェックの詳細は「チェックマトリクス仕様書」を参照。",
+           "共通レイアウト（SCR-00）の項目は「共通設計書」を参照。"],
+          version=SPLIT_VERSION)
+    history(wb, doc, [SPLIT_REVISION])
+    toc(wb, doc, [("凡例", "列の意味と区分値")] + [(s[0], s[1]) for s in screens])
     ws = grid_sheet(wb, "凡例")
     r = header_block(ws, doc, "凡例")
     r = section(ws, r, "凡例")
@@ -385,12 +417,6 @@ def item_spec(path):
         ("必須", "○＝必須入力。"),
         ("編集元・設定先", "出力項目は表示する値の取得元、入力項目は保存先（テーブル.列）。"),
     ])
-    cols = [("No", 2), ("項目名", 7), ("物理名", 8), ("種別", 4), ("I/O", 3), ("型", 2), ("桁", 2), ("必須", 2),
-            ("初期値", 5), ("表示形式・編集", 7), ("編集元・設定先", 9), ("備考", 13)]
-    for s in SCREENS:
-        ws = grid_sheet(wb, s[0])
-        r = header_block(ws, doc, f"{s[0]} {s[1]}")
-        r = section(ws, r, f"{s[0]} {s[1]}　画面項目定義")
-        rows = [[circled(it[0]), *it[1:]] for it in ITEMS[s[0]]]
-        table(ws, r, cols, rows, center_cols=(0, 3, 4, 5, 6, 7))
+    for s in screens:
+        item_sheet(wb, doc, s)
     finish(wb, path)

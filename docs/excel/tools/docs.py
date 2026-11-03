@@ -2,20 +2,11 @@
 import re
 
 from common import *
-from data import MESSAGES, SCREENS
+from data import COMMON, FEATURES, MESSAGES, SCREENS, screens_of
 from events import EVENTS
-from sqldef import SQL_META
+from sqldef import SQL_META, feature_of_sql, sql_ids
 
 TABLE_ORDER = ["M_Customer", "M_Product", "T_Order", "T_OrderDetail", "Seq_OrderNo"]
-
-
-def sql_ids(steps):
-    ids = []
-    for _, t in steps:
-        for m in re.findall(r"(?:Customer|Product|Order)\.\w+", t):
-            if m in SQL_META and m not in ids:
-                ids.append(m)
-    return ids
 
 
 def crud_of(ids):
@@ -49,44 +40,50 @@ COMMON_PROCESS = [
 ]
 
 
-def process_spec(path):
-    doc = "処理仕様書"
-    wb = new_book()
-    cover(wb, doc, "受注管理システムの各画面のイベントについて、サーバー・クライアントの処理内容を定義する。",
-          ["対象：ASP.NET Core 版（基準版）。処理の流れは Controller → Service → Repository → SqlMap(XML) → SQL Server。",
-           "【SQL】の ID は「SQL定義書」、メッセージ ID は本書の「メッセージ一覧」、入力チェックは「チェックマトリクス仕様書」を参照。"])
-    history(wb, doc)
-    scr = [s for s in SCREENS if s[0] in EVENTS]
-    toc(wb, doc, [("機能一覧", "イベント単位の機能一覧と使用 SQL"), ("CRUD図", "機能 × テーブル"), ("共通処理", "全機能共通の処理方針")]
-        + [(s[0], f"{s[1]}の処理") for s in scr] + [("メッセージ一覧", "メッセージ ID と文言")])
-
-    # 機能一覧
-    ws = grid_sheet(wb, "機能一覧")
-    r = header_block(ws, doc, "機能一覧")
-    r = section(ws, r, "機能一覧")
+def event_sheets(wb, doc, scr):
+    """イベント一覧と CRUD図（共通設計書は全画面、処理仕様書は機能の画面）"""
+    ws = grid_sheet(wb, "イベント一覧")
+    r = header_block(ws, doc, "イベント一覧")
+    r = section(ws, r, "イベント一覧")
     rows, crud_rows = [], []
     for s in scr:
         for i, e in enumerate(EVENTS[s[0]]):
-            fid = f"{s[0]}-{i + 1:02d}"
+            eid = f"{s[0]}-{i + 1:02d}"
             ids = sql_ids(e["steps"])
-            rows.append([fid, s[1], e["name"], e["req"], e["summary"], "\n".join(ids) or "―"])
+            rows.append([eid, s[1], e["name"], e["req"], e["summary"], "\n".join(ids) or "―"])
             if ids:
                 cr = crud_of(ids)
-                crud_rows.append([fid, s[1], e["name"]] + [cr.get(t, "") for t in TABLE_ORDER])
-    table(ws, r, [("機能ID", 5), ("画面", 7), ("イベント", 8), ("リクエスト", 12), ("概要", 17), ("使用SQL", 15)], rows, center_cols=(0,))
+                crud_rows.append([eid, s[1], e["name"]] + [cr.get(t, "") for t in TABLE_ORDER])
+    table(ws, r, [("イベントID", 5), ("画面", 7), ("イベント", 8), ("リクエスト", 12), ("概要", 17), ("使用SQL", 15)], rows, center_cols=(0,))
 
-    # CRUD図
     ws = grid_sheet(wb, "CRUD図")
     r = header_block(ws, doc, "CRUD図")
     r = section(ws, r, "CRUD図")
     r = note(ws, r, "C＝登録、R＝参照、U＝更新、D＝削除（マスタは論理削除＝UPDATE 文だが D と表記）。Seq_OrderNo の R は採番（NEXT VALUE FOR）。")
-    table(ws, r, [("機能ID", 5), ("画面", 8), ("イベント", 11)] + [(t, 8) for t in TABLE_ORDER], crud_rows,
+    table(ws, r, [("イベントID", 5), ("画面", 8), ("イベント", 11)] + [(t, 8) for t in TABLE_ORDER], crud_rows,
           center_cols=(0, 3, 4, 5, 6, 7))
 
+
+def common_process_sheet(wb, doc):
     ws = grid_sheet(wb, "共通処理")
     r = header_block(ws, doc, "共通処理")
     r = section(ws, r, "共通処理")
     table(ws, r, [("項目", 9), ("内容", 55)], COMMON_PROCESS)
+
+
+def process_spec(path, f):
+    doc = f"処理仕様書（{f['name']}）"
+    wb = new_book()
+    cover(wb, doc, f"受注管理システムの{f['name']}機能の各画面のイベントについて、サーバー・クライアントの処理内容を定義する。",
+          ["対象：ASP.NET Core 版（基準版）。処理の流れは Controller → Service → Repository → SqlMap(XML) → SQL Server。",
+           "【SQL】の ID は「SQL定義書」、入力チェックは「チェックマトリクス仕様書」を参照。",
+           "全機能共通の処理方針（共通処理）とメッセージ ID（メッセージ一覧）は「共通設計書」を参照。"],
+          version=SPLIT_VERSION)
+    history(wb, doc, [SPLIT_REVISION])
+    scr = screens_of(f)
+    toc(wb, doc, [("イベント一覧", "イベント単位の一覧と使用 SQL"), ("CRUD図", "イベント × テーブル")]
+        + [(s[0], f"{s[1]}の処理") for s in scr])
+    event_sheets(wb, doc, scr)
 
     for s in scr:
         sid = s[0]
@@ -97,7 +94,7 @@ def process_spec(path):
                   [[sid, s[1], s[3], s[4], s[5]]])
         r += 1
         r = section(ws, r, "イベント一覧")
-        r = table(ws, r, [("機能ID", 5), ("イベント", 9), ("契機", 18), ("リクエスト", 13), ("遷移先", 19)],
+        r = table(ws, r, [("イベントID", 5), ("イベント", 9), ("契機", 18), ("リクエスト", 13), ("遷移先", 19)],
                   [[f"{sid}-{i + 1:02d}", e["name"], e["trigger"], e["req"], e["dest"]] for i, e in enumerate(EVENTS[sid])],
                   center_cols=(0,))
         r += 1
@@ -115,7 +112,6 @@ def process_spec(path):
                 fit_row(ws, r, [(text, NCOL - c - 2)])
                 r += 1
             r += 1
-    message_sheet(wb, doc)
     finish(wb, path)
 
 
@@ -184,16 +180,28 @@ BIZ_CHECKS = [
 ]
 
 
-def check_spec(path):
-    doc = "チェックマトリクス仕様書"
+# 業務チェックの No. → 対象機能
+BIZ_CHECK_FEATURES = {"BC-01": ["F03"], "BC-02": ["F04"], "BC-03": ["F02"], "BC-04": ["F02"], "BC-05": ["F03"],
+                      "BC-06": ["F04"], "BC-07": ["F02"], "BC-08": ["F02"], "BC-09": ["F02", "F03", "F04"]}
+
+
+def check_spec(path, f):
+    doc = f"チェックマトリクス仕様書（{f['name']}）"
     wb = new_book()
-    cover(wb, doc, "受注管理システムの入力チェック・業務チェックについて、項目ごとのチェック種別・条件・メッセージを定義する。",
+    cover(wb, doc, f"受注管理システムの{f['name']}機能の入力チェック・業務チェックについて、項目ごとのチェック種別・条件・メッセージを定義する。",
           ["対象：ASP.NET Core 版（基準版）。項目チェックはモデルの DataAnnotations 属性、業務チェックは Service で行う。",
-           "顧客・商品の入力画面はクライアント側（jQuery Validation）とサーバー側の両方、受注入力画面はサーバー側のみでチェックする。"])
-    history(wb, doc)
+           f["check_note"],
+           "メッセージ ID の一覧は「共通設計書」の「メッセージ一覧」を参照。"],
+          version=SPLIT_VERSION)
+    history(wb, doc, [SPLIT_REVISION])
     names = {s[0]: s[1] for s in SCREENS}
-    toc(wb, doc, [("凡例", "チェック種別とチェック順")] + [(k, names[k]) for k in CHECKS]
-        + [("検索条件", "一覧画面の検索条件"), ("業務チェック", "業務ルールによるチェック"), ("メッセージ一覧", "メッセージ ID と文言")])
+    checks_of = {k: v for k, v in CHECKS.items() if k in f["screens"]}
+    search = [x for x in SEARCH_CHECKS if x[0] in f["screens"]]
+    if search:
+        search += [x for x in SEARCH_CHECKS if x[0] == "共通"]
+    biz = [x for x in BIZ_CHECKS if f["id"] in BIZ_CHECK_FEATURES[x[0]]]
+    toc(wb, doc, [("凡例", "チェック種別とチェック順")] + [(k, names[k]) for k in checks_of]
+        + [("検索条件", "一覧画面の検索条件"), ("業務チェック", "業務ルールによるチェック")])
 
     ws = grid_sheet(wb, "凡例")
     r = header_block(ws, doc, "凡例")
@@ -211,7 +219,7 @@ def check_spec(path):
               "4. マトリクスの記号：○＝チェックあり（詳細は下表の No.）。"]:
         r = note(ws, r, t, 2)
 
-    for sid, checks in CHECKS.items():
+    for sid, checks in checks_of.items():
         ws = grid_sheet(wb, sid)
         r = header_block(ws, doc, f"{sid} {names[sid]}")
         r = section(ws, r, f"{sid} {names[sid]}　チェックマトリクス")
@@ -237,35 +245,36 @@ def check_spec(path):
     ws = grid_sheet(wb, "検索条件")
     r = header_block(ws, doc, "検索条件")
     r = section(ws, r, "一覧画面の検索条件")
-    table(ws, r, [("画面", 5), ("項目", 15), ("チェック・補正", 44)], [list(x) for x in SEARCH_CHECKS])
+    table(ws, r, [("画面", 5), ("項目", 15), ("チェック・補正", 44)], [list(x) for x in search] or [["―", "（該当なし）", ""]], center_cols=())
 
     ws = grid_sheet(wb, "業務チェック")
     r = header_block(ws, doc, "業務チェック")
     r = section(ws, r, "業務チェック一覧")
     table(ws, r, [("No", 3), ("チェック名", 7), ("対象画面・処理", 10), ("エラーとなる条件", 14), ("メッセージ", 5), ("使用SQL", 9), ("実装箇所", 16)],
-          [list(x) for x in BIZ_CHECKS], center_cols=(0, 4))
-    message_sheet(wb, doc)
+          [list(x) for x in biz] or [["―", "（該当なし）", "", "", "", "", ""]], center_cols=(0, 4))
     finish(wb, path)
 
 
 # ---------------------------------------------------------------- 帳票仕様書
 
-def report_spec(path):
-    doc = "帳票仕様書"
+def report_spec(path, f):
+    doc = f"帳票仕様書（{f['name']}）"
     wb = new_book()
-    cover(wb, doc, "受注管理システムの帳票（印刷物・PDF・CSV 等の出力）について、レイアウトと出力項目を定義する。",
-          ["本システム（第 1.0 版）には帳票機能はない。帳票一覧に「該当なし」と記載する。",
-           "帳票を追加する場合は、「帳票レイアウト（様式）」「帳票項目定義（様式）」シートを複写して記入する。"])
-    history(wb, doc)
+    cover(wb, doc, f"受注管理システムの{f['name']}機能の帳票（印刷物・PDF・CSV 等の出力）について、レイアウトと出力項目を定義する。",
+          ["本機能には帳票はない（システム全体でも帳票機能はない）。帳票一覧に「該当なし」と記載する。",
+           "帳票を追加する場合は、「帳票レイアウト（様式）」「帳票項目定義（様式）」シートを複写して記入する。"],
+          version=SPLIT_VERSION)
+    history(wb, doc, [SPLIT_REVISION])
     ws = grid_sheet(wb, "帳票一覧")
     r = header_block(ws, doc, "帳票一覧")
     r = section(ws, r, "帳票一覧")
     r = table(ws, r, [("No", 2), ("帳票ID", 5), ("帳票名", 10), ("出力形式", 6), ("出力契機", 12), ("用紙・向き", 7), ("概要", 22)],
-              [["1", "―", "（該当なし）", "―", "―", "―", "本システムには帳票の出力機能はない。"]] + [[str(i), "", "", "", "", "", ""] for i in range(2, 8)],
+              [["1", "―", "（該当なし）", "―", "―", "―", "本機能には帳票の出力機能はない。"]] + [[str(i), "", "", "", "", "", ""] for i in range(2, 8)],
               center_cols=(0,))
-    r += 1
-    r = section(ws, r, "補足")
-    note(ws, r, "受注詳細画面（SCR-12）はブラウザの印刷機能で印刷できるが、印刷用のレイアウトは用意していない。将来、納品書・受注一覧表（CSV）等を追加する場合は本書に追記する。", 2)
+    if "SCR-12" in f["screens"]:
+        r += 1
+        r = section(ws, r, "補足")
+        note(ws, r, "受注詳細画面（SCR-12）はブラウザの印刷機能で印刷できるが、印刷用のレイアウトは用意していない。将来、納品書・受注一覧表（CSV）等を追加する場合は本書に追記する。", 2)
 
     ws = grid_sheet(wb, "帳票レイアウト（様式）")
     r = header_block(ws, doc, "帳票レイアウト（様式）")
@@ -320,6 +329,21 @@ OBJECTS = [
     ("JavaScript", "wwwroot/js/site.js", "（スクリプト）", "", "data-confirm 属性のフォームで送信前に確認ダイアログを出す", "―"),
     ("JavaScript", "wwwroot/js/order-edit.js", "（スクリプト）", "", "受注入力画面の明細行操作と金額計算", "―"),
 ]
+
+# クラス（クラス名がないものはファイル）→ 機能名。ここにないものは共通
+OBJECT_FEATURE = {
+    "HomeController": "トップ", "DashboardSummary": "トップ", "DashboardViewModel": "トップ",
+    "OrdersController": "受注", "OrderService": "受注", "OrderRepository": "受注", "Order／OrderDetail": "受注",
+    "OrderStatus": "受注", "OrderFormModel／OrderDetailFormModel": "受注", "wwwroot/js/order-edit.js": "受注",
+    "CustomersController": "顧客マスタ", "CustomerService": "顧客マスタ", "CustomerRepository": "顧客マスタ", "Customer": "顧客マスタ",
+    "ProductsController": "商品マスタ", "ProductService": "商品マスタ", "ProductRepository": "商品マスタ", "Product": "商品マスタ",
+}
+# クラスの持ち主と違う機能で使うメソッド
+METHOD_FEATURE = {("HomeController", "Error"): COMMON, ("OrderService", "GetDashboardAsync"): "トップ",
+                  ("CustomerService", "GetAllAsync"): "受注", ("ProductService", "GetAllAsync"): "受注"}
+PROPS_FEATURE = {"Customer": "顧客マスタ", "Product": "商品マスタ", "Order": "受注", "OrderDetail": "受注", "OrderFormModel": "受注",
+                 "OrderDetailFormModel": "受注", "OrderStatus": "受注", "PagingCondition": COMMON,
+                 "DashboardSummary": "トップ", "DashboardViewModel": "トップ"}
 
 # クラス → [(メソッド, 引数, 戻り値, HTTP, 処理概要)]
 METHODS = {
@@ -431,25 +455,48 @@ PROPS = {
                         ("Offset", "int（読取専用）", "読み飛ばし件数", "(Page−1)×PageSize")],
     "OrderStatus": [("Received", "const int", "受注", "0"), ("Shipped", "const int", "出荷済", "1"), ("Cancelled", "const int", "キャンセル", "9"),
                     ("Names", "IReadOnlyDictionary<int,string>", "名称", ""), ("GetName(int)", "string", "名称取得", "未定義は「不明」")],
+    "DashboardSummary": [("MonthlyOrderCount", "int", "当月の受注件数", "キャンセルを除く"), ("MonthlyTotalAmount", "decimal", "当月の受注金額（税込）", "キャンセルを除く"),
+                         ("UnshippedCount", "int", "未出荷の受注件数", ""), ("CustomerCount", "int", "顧客マスタ件数", "削除済みを除く"),
+                         ("ProductCount", "int", "商品マスタ件数", "削除済みを除く")],
+    "DashboardViewModel": [("Summary", "DashboardSummary", "集計値", ""), ("RecentOrders", "IList<Order>", "最近の受注", "Order は受注機能のオブジェクト仕様書を参照")],
 }
 
 
-def object_spec(path):
-    doc = "オブジェクト仕様書"
-    wb = new_book()
-    cover(wb, doc, "受注管理システムを構成するクラス・ファイルについて、責務・メソッド・プロパティを定義する。",
-          ["対象：ASP.NET Core 版（基準版、名前空間 OrderManagement.Web）。",
-           "他の言語版のレイヤー対応は docs/design.md 9.3 を参照。"])
-    history(wb, doc)
-    toc(wb, doc, [("オブジェクト一覧", "全クラス・ファイル"), ("構成図", "レイヤー構成と依存関係"),
-                  ("Controller", "Controller クラス"), ("Service", "Service クラス"), ("Repository", "Repository クラス"),
-                  ("Model", "Model クラス"), ("JavaScript", "クライアントスクリプト")])
+def owner_of(o):
+    return OBJECT_FEATURE.get(o[2]) or OBJECT_FEATURE.get(o[1]) or COMMON
+
+
+METHOD_GROUPS = {"Controller": ["HomeController", "OrdersController", "CustomersController", "ProductsController"],
+                 "Service": ["OrderService", "CustomerService", "ProductService"],
+                 "Repository": ["RepositoryBase", "OrderRepository", "CustomerRepository", "ProductRepository"],
+                 "JavaScript": ["site.js", "order-edit.js"]}
+OBJECT_INFO = {o[2]: o for o in OBJECTS}
+OBJECT_INFO["site.js"] = next(o for o in OBJECTS if o[1].endswith("site.js"))
+OBJECT_INFO["order-edit.js"] = next(o for o in OBJECTS if o[1].endswith("order-edit.js"))
+
+
+def methods_of(cname, feature):
+    """クラスのメソッドのうち、その機能で使うもの"""
+    out = []
+    for m in METHODS[cname]:
+        if cname.endswith("Repository") and cname != "RepositoryBase":
+            mf = feature_of_sql(m[4].split("（")[0])  # Repository は SQL の使用元で分ける
+        else:
+            mf = METHOD_FEATURE.get((cname, m[0]), owner_of(OBJECT_INFO[cname]))
+        if mf == feature:
+            out.append(m)
+    return out
+
+
+def object_list_sheet(wb, doc, objs):
     ws = grid_sheet(wb, "オブジェクト一覧")
     r = header_block(ws, doc, "オブジェクト一覧")
     r = section(ws, r, "オブジェクト一覧")
-    table(ws, r, [("No", 2), ("区分", 5), ("ファイル", 14), ("クラス名", 14), ("継承・実装", 7), ("概要", 17), ("DI", 5)],
-          [[str(i + 1), *o] for i, o in enumerate(OBJECTS)], center_cols=(0, 1, 6))
+    table(ws, r, [("No", 2), ("区分", 5), ("ファイル", 13), ("クラス名", 14), ("継承・実装", 6), ("概要", 15), ("DI", 4), ("機能", 5)],
+          [[str(i + 1), *o, owner_of(o)] for i, o in enumerate(objs)], center_cols=(0, 1, 6))
 
+
+def structure_sheet(wb, doc):
     ws = grid_sheet(wb, "構成図")
     r = header_block(ws, doc, "構成図")
     r = section(ws, r, "レイヤー構成") + 1
@@ -460,9 +507,9 @@ def object_spec(path):
               ("SqlMap", "SqlMaps/Order.xml／Customer.xml／Product.xml（SmartSql）", "EDEDED"),
               ("DB", "SQL Server：M_Customer／M_Product／T_Order／T_OrderDetail／Seq_OrderNo", "D9E1F2")]
     for i, (n, d, col) in enumerate(layers):
-        f = PatternFill("solid", fgColor=col)
-        put(ws, r, 6, 15, n, r2=r + 1, fill=f, bold=True, align="center")
-        put(ws, r, 16, 58, d, r2=r + 1, fill=f)
+        fl = PatternFill("solid", fgColor=col)
+        put(ws, r, 6, 15, n, r2=r + 1, fill=fl, bold=True, align="center")
+        put(ws, r, 16, 58, d, r2=r + 1, fill=fl)
         r += 2
         if i < len(layers) - 1:
             put(ws, r, 6, 15, "▼", border=False, align="center")
@@ -470,29 +517,63 @@ def object_spec(path):
     r += 1
     note(ws, r, "依存の向きは上から下のみ。Controller は Repository・SqlMap を直接呼ばない。Service・Repository は DI コンテナ（Scoped＝1 リクエストに 1 つ）で生成し、コンストラクタで受け取る。", 6, 58)
 
-    groups = {"Controller": ["HomeController", "OrdersController", "CustomersController", "ProductsController"],
-              "Service": ["OrderService", "CustomerService", "ProductService"],
-              "Repository": ["RepositoryBase", "OrderRepository", "CustomerRepository", "ProductRepository"],
-              "JavaScript": ["site.js", "order-edit.js"]}
-    info = {o[2]: o for o in OBJECTS}
-    info["site.js"] = next(o for o in OBJECTS if o[1].endswith("site.js"))
-    info["order-edit.js"] = next(o for o in OBJECTS if o[1].endswith("order-edit.js"))
-    mcols = [("No", 2), ("メソッド", 12), ("引数", 14), ("戻り値", 8), ("HTTP", 10), ("処理概要", 18)]
+
+def class_section(ws, r, cname, methods):
+    o = OBJECT_INFO[cname]
+    r = section(ws, r, cname)
+    r = table(ws, r, [("ファイル", 16), ("継承・実装", 10), ("概要", 30), ("DI", 8)], [[o[1], o[3] or "―", o[4], o[5]]])
+    r = section(ws, r, "メソッド", 2)
+    r = table(ws, r, [("No", 2), ("メソッド", 12), ("引数", 14), ("戻り値", 8), ("HTTP", 10), ("処理概要", 18)],
+              [[str(i + 1), *m] for i, m in enumerate(methods)], center_cols=(0,))
+    return r + 1
+
+
+def props_section(ws, r, cname):
+    r = section(ws, r, cname)
+    r = table(ws, r, [("No", 2), ("プロパティ", 12), ("型", 12), ("論理名", 10), ("検証属性・備考", 28)],
+              [[str(i + 1), *p] for i, p in enumerate(PROPS[cname])], center_cols=(0,))
+    return r + 1
+
+
+def common_class_sheet(wb, doc):
+    ws = grid_sheet(wb, "共通クラス")
+    r = header_block(ws, doc, "共通クラス")
+    for classes in METHOD_GROUPS.values():
+        for cname in classes:
+            methods = methods_of(cname, COMMON)
+            if methods:
+                r = class_section(ws, r, cname, methods)
+    for cname, owner in PROPS_FEATURE.items():
+        if owner == COMMON:
+            r = props_section(ws, r, cname)
+
+
+def object_spec(path, f):
+    feature = f["name"]
+    doc = f"オブジェクト仕様書（{feature}）"
+    groups = {g: {c: methods_of(c, feature) for c in cs} for g, cs in METHOD_GROUPS.items()}
+    groups = {g: {c: ms for c, ms in cs.items() if ms} for g, cs in groups.items()}
+    groups = {g: cs for g, cs in groups.items() if cs}
+    used = {OBJECT_INFO[c][2] + OBJECT_INFO[c][1] for cs in groups.values() for c in cs}
+    objs = [o for o in OBJECTS if owner_of(o) == feature or o[2] + o[1] in used]
+    models = [c for c, owner in PROPS_FEATURE.items() if owner == feature]
+    wb = new_book()
+    cover(wb, doc, f"受注管理システムの{feature}機能を構成するクラス・ファイルについて、責務・メソッド・プロパティを定義する。",
+          ["対象：ASP.NET Core 版（基準版、名前空間 OrderManagement.Web）。",
+           "クラスは機能をまたいで使うことがあるため、本書には本機能で使うメソッドのみ記載する。",
+           "全オブジェクトの一覧・構成図・共通クラスは「共通設計書」を参照。他の言語版のレイヤー対応は docs/design.md 9.3 を参照。"],
+          version=SPLIT_VERSION)
+    history(wb, doc, [SPLIT_REVISION])
+    labels = {"Controller": "Controller クラス", "Service": "Service クラス", "Repository": "Repository クラス", "JavaScript": "クライアントスクリプト"}
+    toc(wb, doc, [("オブジェクト一覧", f"{feature}機能のクラス・ファイル")] + [(g, labels[g]) for g in groups] + [("Model", "Model クラス")])
+    object_list_sheet(wb, doc, objs)
     for g, classes in groups.items():
         ws = grid_sheet(wb, g)
         r = header_block(ws, doc, g)
-        for cname in classes:
-            o = info[cname]
-            r = section(ws, r, cname)
-            r = table(ws, r, [("ファイル", 16), ("継承・実装", 10), ("概要", 30), ("DI", 8)], [[o[1], o[3] or "―", o[4], o[5]]])
-            r = section(ws, r, "メソッド", 2)
-            r = table(ws, r, mcols, [[str(i + 1), *m] for i, m in enumerate(METHODS[cname])], center_cols=(0,))
-            r += 1
+        for cname, methods in classes.items():
+            r = class_section(ws, r, cname, methods)
     ws = grid_sheet(wb, "Model")
     r = header_block(ws, doc, "Model")
-    for cname, props in PROPS.items():
-        r = section(ws, r, cname)
-        r = table(ws, r, [("No", 2), ("プロパティ", 12), ("型", 12), ("論理名", 10), ("検証属性・備考", 28)],
-                  [[str(i + 1), *p] for i, p in enumerate(props)], center_cols=(0,))
-        r += 1
+    for cname in models:
+        r = props_section(ws, r, cname)
     finish(wb, path)
