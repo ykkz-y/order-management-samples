@@ -26,15 +26,15 @@ for name, fn in jobs:
     fn(os.path.join(common_dir, name))
     print("created 共通設計書", name)
 
-# 機能ごとのフォルダ。ファイル名は「機能ID_機能名_設計書名」（Excel は同名のブックを同時に開けない）
+# 機能ごとのフォルダ。ファイル名は「機能ID_機能名_項番_設計書名」（Excel は同名のブックを同時に開けない）
 feature_jobs = [
-    ("処理仕様書", docs.process_spec),
-    ("画面仕様書", screens.screen_spec),
-    ("画面項目定義書", screens.item_spec),
-    ("SQL定義書", sqldef.sql_spec),
-    ("チェックマトリクス仕様書", docs.check_spec),
-    ("帳票仕様書", docs.report_spec),
-    ("オブジェクト仕様書", docs.object_spec),
+    ("01_処理仕様書", docs.process_spec),
+    ("02_画面仕様書", screens.screen_spec),
+    ("03_画面項目定義書", screens.item_spec),
+    ("04_SQL定義書", sqldef.sql_spec),
+    ("05_チェックマトリクス仕様書", docs.check_spec),
+    ("06_帳票仕様書", docs.report_spec),
+    ("07_オブジェクト仕様書", docs.object_spec),
 ]
 for f in FEATURES:
     folder = os.path.join(out, folder_of(f))
