@@ -4,6 +4,7 @@ import sys
 
 import commonspec
 import docs
+import msgspec
 import screens
 import sqldef
 import startup
@@ -18,9 +19,10 @@ common_dir = os.path.join(out, "共通設計書")
 os.makedirs(common_dir, exist_ok=True)
 jobs = [
     ("01_共通設計書.xlsx", commonspec.common_spec),
-    ("02_技術設計書.xlsx", techspec.tech_spec),
-    ("03_テーブル定義書.xlsx", sqldef.table_spec),
-    ("04_起動手順書.xlsx", startup.startup_spec),
+    ("02_メッセージ定義一覧.xlsx", msgspec.message_def_spec),
+    ("03_技術設計書.xlsx", techspec.tech_spec),
+    ("04_テーブル定義書.xlsx", sqldef.table_spec),
+    ("05_起動手順書.xlsx", startup.startup_spec),
 ]
 for name, fn in jobs:
     fn(os.path.join(common_dir, name))

@@ -2,7 +2,7 @@
 import re
 
 from common import *
-from data import COMMON, FEATURES, MESSAGES, SCREENS, screens_of
+from data import COMMON, FEATURES, SCREENS, screens_of
 from events import EVENTS
 from sqldef import SQL_META, feature_of_sql, sql_ids
 
@@ -15,14 +15,6 @@ def crud_of(ids):
         for t, c in SQL_META[i][3].items():
             agg.setdefault(t, set()).add(c)
     return {t: "".join(x for x in "CRUD" if x in cs) for t, cs in agg.items()}
-
-
-def message_sheet(wb, doc):
-    ws = grid_sheet(wb, "メッセージ一覧")
-    r = header_block(ws, doc, "メッセージ一覧")
-    r = section(ws, r, "メッセージ一覧")
-    table(ws, r, [("メッセージID", 5), ("種別", 3), ("メッセージ", 24), ("表示位置", 14), ("出力契機", 18)],
-          [list(m) for m in MESSAGES], center_cols=(0, 1))
 
 
 # ---------------------------------------------------------------- 処理仕様書
@@ -77,9 +69,9 @@ def process_spec(path, f):
     cover(wb, doc, f"受注管理システムの{f['name']}機能の各画面のイベントについて、サーバー・クライアントの処理内容を定義する。",
           ["対象：ASP.NET Core 版（基準版）。処理の流れは Controller → Service → Repository → SqlMap(XML) → SQL Server。",
            "【SQL】の ID は「SQL定義書」、入力チェックは「チェックマトリクス仕様書」を参照。",
-           "全機能共通の処理方針（共通処理）とメッセージ ID（メッセージ一覧）は「共通設計書」を参照。"],
-          version=SPLIT_VERSION)
-    history(wb, doc, [SPLIT_REVISION])
+           "全機能共通の処理方針（共通処理）は「共通設計書」、メッセージ ID は「メッセージ定義一覧」を参照。"],
+          version=MSG_VERSION)
+    history(wb, doc, [SPLIT_REVISION, MSG_REF_REVISION])
     scr = screens_of(f)
     toc(wb, doc, [("イベント一覧", "イベント単位の一覧と使用 SQL"), ("CRUD図", "イベント × テーブル")]
         + [(s[0], f"{s[1]}の処理") for s in scr])
@@ -191,9 +183,9 @@ def check_spec(path, f):
     cover(wb, doc, f"受注管理システムの{f['name']}機能の入力チェック・業務チェックについて、項目ごとのチェック種別・条件・メッセージを定義する。",
           ["対象：ASP.NET Core 版（基準版）。項目チェックはモデルの DataAnnotations 属性、業務チェックは Service で行う。",
            f["check_note"],
-           "メッセージ ID の一覧は「共通設計書」の「メッセージ一覧」を参照。"],
-          version=SPLIT_VERSION)
-    history(wb, doc, [SPLIT_REVISION])
+           "メッセージ ID の一覧は「メッセージ定義一覧」を参照。"],
+          version=MSG_VERSION)
+    history(wb, doc, [SPLIT_REVISION, MSG_REF_REVISION])
     names = {s[0]: s[1] for s in SCREENS}
     checks_of = {k: v for k, v in CHECKS.items() if k in f["screens"]}
     search = [x for x in SEARCH_CHECKS if x[0] in f["screens"]]
