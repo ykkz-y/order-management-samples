@@ -89,4 +89,4 @@ powershell -ExecutionPolicy Bypass -File db\setup.ps1 -SystemPassword <SYSTEM �
 - DB のパスワードは `application.properties` に直接書いています。
 - 自動テストは雛形の起動確認テストのみです。
 
-> Oracle の SYS / SYSTEM のパスワードは、リポジトリのルートにある `passwords.local.md`（Git 管理外）に控えています。
+> `db\setup.ps1` に渡す SYSTEM のパスワードは、Oracle のインストール時に決めたものです。

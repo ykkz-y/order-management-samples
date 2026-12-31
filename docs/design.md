@@ -1,8 +1,7 @@
 ---
 title: 受注管理システム 設計書
-target: d:\git\sample\ 配下の 7 版（aspnet-core / spring / django / laravel / go / nestjs / rails）
+target: リポジトリ直下の 7 版（aspnet-core / spring / django / laravel / go / nestjs / rails）
 baseline: aspnet-core（最初に作った版。他の版はこれと同じ画面・同じ動作になるように作っている）
-excluded: sakura-memocalc（サクラエディタ用マクロ。受注管理とは無関係）
 updated: 2026-10-25
 ---
 

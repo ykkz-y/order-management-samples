@@ -36,7 +36,7 @@ APPS = [
         pre="・JDK 21\n・Oracle Database Free（sqlplus が PATH にあること）\n・Maven は不要（Maven Wrapper 同梱）",
         first=[
             ("ライブラリの取得", "（不要。初回の mvnw 実行で Maven 本体とライブラリを自動取得する）", "", "初回は数分かかる"),
-            ("ユーザー・テーブル・サンプルデータの作成", "powershell -ExecutionPolicy Bypass -File db\\setup.ps1 -SystemPassword <SYSTEM のパスワード>", "エラーなく終了する", "SYSTEM のパスワードはルートの passwords.local.md（Git 管理外）を参照"),
+            ("ユーザー・テーブル・サンプルデータの作成", "powershell -ExecutionPolicy Bypass -File db\\setup.ps1 -SystemPassword <SYSTEM のパスワード>", "エラーなく終了する", "SYSTEM のパスワードは Oracle のインストール時に決めたもの"),
         ],
         start=[
             ("アプリの起動", ".\\mvnw.cmd spring-boot:run", "「Tomcat started on port 8080」と表示される", ""),
@@ -109,6 +109,8 @@ APPS = [
     ),
 ]
 
+REVISION = ("1.1", "2026/12/31", "表紙・版ごとの手順", "フォルダの書き方をリポジトリ直下からの相対パスに変更")
+
 TROUBLE = [
     ("go・node・ruby・php などが「見つからない」と出る", "ソフトを入れる前から開いていたターミナル（VS Code を含む）は、新しい PATH を読み込んでいない。",
      "ターミナルを開き直す。VS Code のターミナルなら VS Code ごと再起動する。"),
@@ -163,9 +165,9 @@ def _startup_spec(path):
     doc = "起動手順書"
     wb = new_book()
     cover(wb, doc, "受注管理システムの各版（7 版）を開発 PC で起動するための手順（初回準備・起動・動作確認・停止・データ初期化）を記載する。",
-          ["コマンドは PowerShell で、各版のフォルダ（D:\\git\\sample\\<版>）に移動してから実行する。",
-           "使う技術・バージョン・ポートの一覧は「技術設計書」を参照。"])
-    history(wb, doc)
+          ["コマンドは PowerShell で、各版のフォルダ（リポジトリ直下の <版>）に移動してから実行する。",
+           "使う技術・バージョン・ポートの一覧は「技術設計書」を参照。"], version=REVISION[0])
+    history(wb, doc, [REVISION])
     toc(wb, doc, [("起動一覧", "全版の起動方法の早見表"), ("DBMS の起動・停止", "4 つの DBMS のサービス操作")]
         + [(a["key"], a["name"] + "の手順") for a in APPS] + [("トラブル対応", "よくあるエラーと対処")])
 
@@ -208,12 +210,12 @@ def _startup_spec(path):
         r = header_block(ws, doc, f"{a['key']} {a['name']}")
         r = section(ws, r, f"{a['name']}　概要")
         r = table(ws, r, [("フォルダ", 10), ("DBMS", 11), ("URL", 10), ("前提ソフト", 33)],
-                  [[f"D:\\git\\sample\\{a['key']}", DBMS[a["dbms"]][0], f"http://localhost:{a['port']}", a["pre"]]])
+                  [[a["key"], DBMS[a["dbms"]][0], f"http://localhost:{a['port']}", a["pre"]]])
         r += 1
         r = section(ws, r, "手順")
         r = _steps(ws, r, "0. 準備（毎回）", [
             ("DBMS の起動", svc_cmd("Start", DBMS[a["dbms"]][1]), "Get-Service で Running", "管理者 PowerShell。起動済みなら不要"),
-            ("フォルダへ移動", f"cd D:\\git\\sample\\{a['key']}", "", "以降のコマンドはこのフォルダで実行"),
+            ("フォルダへ移動", f"cd {a['key']}", "", "リポジトリのフォルダから移動する。以降のコマンドは移動先で実行"),
         ])
         r = _steps(ws, r, "1. 初回のみ", a["first"])
         r = _steps(ws, r, "2. 起動", a["start"])
